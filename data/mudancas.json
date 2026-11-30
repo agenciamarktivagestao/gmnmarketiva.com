@@ -1,5 +1,21 @@
 [
   {
+    "feito_em": "2026-11-30T16:40:00-03:00",
+    "titulo": "Casal Eletricista: cliente novo no painel, capa e 96 fotos no Google",
+    "resumo": "O Casal Eletricista (Londrina) entrou na lista de clientes e na rotina da madrugada. O perfil no Google recebeu uma capa horizontal e as 96 fotos da pasta do Drive.",
+    "itens": [
+      "Cliente cadastrado em Clientes, ligado ao perfil do Google, com todas as tarefas da rotina ligadas",
+      "Capa: recorte horizontal (1600x900) de uma das fotos da pasta",
+      "Galeria: 96 fotos novas enviadas (a pasta mostrava 98, mas 2 eram a mesma foto repetida)",
+      "Histórico do cliente mostra a capa, as fotos e o aviso dos vídeos"
+    ],
+    "como_testar": "Abra Clientes e o Casal Eletricista: a aba Histórico deve mostrar 3 itens de hoje. No Google, o perfil deve mostrar cerca de 97 mídias com a capa.",
+    "pendente": "Os 23 vídeos da pasta ficam para a equipe subir direto no Google: o Windsor só envia fotos. Regra do Google: até 30 segundos, até 75 MB e 720p ou mais.",
+    "tipo": "dados",
+    "commit_sha": null,
+    "autor": "Claude"
+  },
+  {
     "feito_em": "2026-11-27T17:22:00-03:00",
     "titulo": "Ótica Sergipe: capa e foto da fachada no Google",
     "resumo": "O perfil da Sergipe ganhou uma capa horizontal com o letreiro Gouveia e uma segunda foto da fachada na galeria. As duas foram recortadas e ajustadas a partir das fotos que você mandou.",
