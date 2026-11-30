@@ -1,5 +1,22 @@
 [
   {
+    "feito_em": "2026-11-30T17:40:00-03:00",
+    "titulo": "Casal Eletricista: descrição, categoria e serviços para buscas, com valor sob orçamento",
+    "resumo": "O perfil do Casal foi reforçado para aparecer em buscas como padrão de energia e eletricista em Londrina. A descrição foi reescrita, entrou uma categoria adicional e a lista de serviços passou de 33 para 43, todos com \"Valor sob orçamento\" e sem preço.",
+    "itens": [
+      "Descrição nova, com padrão de entrada de energia, normas da Copel, quadro de medição e as cidades atendidas",
+      "Categoria adicional: Serviço de instalação elétrica (a principal continua Eletricista)",
+      "10 serviços novos sobre padrão de energia, aumento de carga e instalação elétrica; 23 serviços antigos ganharam descrição",
+      "Todo serviço termina com \"Valor sob orçamento\": nenhum tem preço",
+      "Os 40 vídeos enviados pela equipe aparecem na galeria, junto com as 96 fotos e a capa"
+    ],
+    "como_testar": "Abra Clientes e o Casal Eletricista: a aba Histórico deve mostrar 4 itens novos de hoje, todos conferidos. No Google, a lista de serviços deve ter 43 itens.",
+    "pendente": "O nome do perfil não foi mudado: o Windsor não altera nome e o Google pede o nome real da empresa. Há uma sugestão de nome para decidir.",
+    "tipo": "dados",
+    "commit_sha": null,
+    "autor": "Claude"
+  },
+  {
     "feito_em": "2026-11-30T16:40:00-03:00",
     "titulo": "Casal Eletricista: cliente novo no painel, capa e 96 fotos no Google",
     "resumo": "O Casal Eletricista (Londrina) entrou na lista de clientes e na rotina da madrugada. O perfil no Google recebeu uma capa horizontal e as 96 fotos da pasta do Drive.",
