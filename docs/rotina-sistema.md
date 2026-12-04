@@ -16,7 +16,7 @@ A rotina fala com o Google pelo Windsor.ai (conector `google_my_business`) e com
 | --- | --- |
 | `execucoes` | uma linha por noite, com o resumo |
 | `historico` | uma linha por ação (e por perfil olhado sem nada a fazer), com `conferido_em` |
-| `perfis_leitura` | a prévia de cada perfil, sobrescrita a cada rodada |
+| `perfis_leitura` | a prévia de cada perfil ativo, sobrescrita a cada rodada; no fim da noite a rotina confere se algum ficou com mais de 20 horas e corrige |
 | `desempenho_diario`, `desempenho_termos`, `desempenho_reputacao` | os números do Google, só até hoje menos 4 dias |
 | `alertas_avaliacao` | as avaliações ruins, com a resposta pronta (abaixo) |
 | `pendencias`, `servicos`, `midias`, `conteudos` | só o status, depois de conferir no Google |
@@ -29,6 +29,16 @@ Toda noite, junto com as avaliações novas, a rotina lê os últimos 30 dias de
 - `resposta_atual`: o texto que a empresa já publicou no Google para aquela avaliação, quando houver.
 
 A rotina **nunca publica sozinha** resposta a avaliação ruim. Na tela **Avaliações ruins** a equipe edita e clica em "Publicar resposta": o texto entra em `conteudos` (tipo `resposta`, status `aprovado`) e a rotina publica na madrugada seguinte, como se a empresa tivesse respondido, e confere no Google. Se a avaliação já tinha resposta, o cartão mostra a atual e oferece "Manter a resposta atual" ou "Trocar a resposta"; só a troca grava `conteudos.substitui_resposta = true`. Sem esse sinal, a rotina não escreve por cima de resposta existente: segura e avisa no relatório. "Reabrir" um alerta retira a resposta aprovada que ainda não foi publicada.
+
+### Conferência dos alertas no Google
+
+O alerta é uma foto do momento em que a rotina viu a avaliação; sem conferir, ele envelhece. Por isso, toda noite a rotina relê no Windsor cada alerta em aberto (`situacao = 'nova'`) e grava em `conferida_em` e `no_google` o que achou:
+
+- `sem_resposta`: a avaliação está no perfil e a empresa não respondeu;
+- `respondida`: está no perfil e a empresa já respondeu (o texto vai para `resposta_atual`);
+- `sumiu`: não aparece mais. Só vale com uma leitura boa do perfil (que devolveu outras avaliações). Na primeira noite o alerta continua aberto, com aviso no painel e sem opção de responder. Se na noite seguinte continuar sumida, a rotina encerra o alerta sozinha (`tratada_por = 'rotina'`, desfecho "não aparece mais no Google") e recusa a resposta aprovada que ainda não saiu.
+
+O Windsor lista avaliações antigas se `date_from` e `date_to` forem largos (testado em 04/12/2026), então a conferência e a publicação usam uma janela que começa na data da avaliação, e não só `last_30d`: uma avaliação ausente de uma leitura de 30 dias pode ser apenas antiga. Alerta lançado à mão, sem `review_id`, é procurado por avaliador, nota e data; achando exatamente uma, a rotina preenche o código.
 
 ## Execução do que a equipe aprovou
 

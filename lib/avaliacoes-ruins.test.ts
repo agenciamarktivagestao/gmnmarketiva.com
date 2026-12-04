@@ -3,9 +3,11 @@ import { test } from "node:test";
 import {
   DESFECHO_MANTIDA,
   DESFECHO_RESPOSTA,
+  DESFECHO_SUMIU,
   DESFECHO_TROCA,
   LIMITE_DESFECHO,
   agruparPorCliente,
+  conferenciaDoAlerta,
   contarPorNota,
   gerarRespostaPadrao,
   respostaInicial,
@@ -35,6 +37,8 @@ const alerta = (id: string, extra: Partial<AlertaAvaliacao> = {}): AlertaAvaliac
   desfecho: null,
   resposta_sugerida: null,
   resposta_atual: null,
+  conferida_em: null,
+  no_google: null,
   ...extra,
 });
 
@@ -190,4 +194,34 @@ test("o desfecho de troca avisa que a resposta atual será substituída e cabe n
   assert.ok(DESFECHO_TROCA.length <= LIMITE_DESFECHO);
   assert.match(DESFECHO_TROCA, /substitui/);
   assert.notEqual(DESFECHO_TROCA, DESFECHO_RESPOSTA);
+});
+
+test("a conferência no Google diz o que a rotina achou e avisa quando nunca foi conferida ou a avaliação sumiu", () => {
+  const nunca = conferenciaDoAlerta(alerta("n1"));
+  assert.equal(nunca.conferido, false);
+  assert.equal(nunca.tom, "atencao");
+  assert.match(nunca.texto, /Ainda não conferido/);
+
+  const quando = "2026-12-04T05:40:00Z";
+  const sem = conferenciaDoAlerta(alerta("n2", { conferida_em: quando, no_google: "sem_resposta" }));
+  assert.deepEqual([sem.conferido, sem.tom], [true, "ok"]);
+  assert.match(sem.texto, /ainda não respondeu/);
+
+  const resp = conferenciaDoAlerta(alerta("n3", { conferida_em: quando, no_google: "respondida" }));
+  assert.deepEqual([resp.conferido, resp.tom], [true, "ok"]);
+  assert.match(resp.texto, /já respondeu/);
+
+  const sumiu = conferenciaDoAlerta(alerta("n4", { conferida_em: quando, no_google: "sumiu" }));
+  assert.deepEqual([sumiu.conferido, sumiu.tom], [true, "atencao"]);
+  assert.match(sumiu.texto, /não aparece mais/);
+
+  // resultado sem data (ou data sem resultado) não vale como conferência
+  assert.equal(conferenciaDoAlerta(alerta("n5", { no_google: "sem_resposta" })).conferido, false);
+  assert.equal(conferenciaDoAlerta(alerta("n6", { conferida_em: quando })).conferido, false);
+});
+
+test("o desfecho de avaliação sumida cabe no limite e diz que não há o que responder", () => {
+  assert.ok(DESFECHO_SUMIU.length <= LIMITE_DESFECHO);
+  assert.match(DESFECHO_SUMIU, /não aparece mais/);
+  assert.doesNotMatch(DESFECHO_SUMIU, /denunci/i);
 });

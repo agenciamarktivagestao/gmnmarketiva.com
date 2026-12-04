@@ -3,9 +3,9 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { reabrirAlertaAvaliacao, responderAlertaAvaliacao, tratarAlertaAvaliacao } from "@/app/actions";
 import { Estrelas } from "@/components/Estrelas";
-import { DESFECHO_MANTIDA, LIMITE_DESFECHO, LIMITE_RESPOSTA, motivoRotulo, respostaInicial } from "@/lib/avaliacoes-ruins";
+import { DESFECHO_MANTIDA, DESFECHO_SUMIU, LIMITE_DESFECHO, LIMITE_RESPOSTA, conferenciaDoAlerta, motivoRotulo, respostaInicial } from "@/lib/avaliacoes-ruins";
 import type { AlertaAvaliacao } from "@/lib/avaliacoes-ruins";
-import { dataCurta } from "@/lib/rotulos";
+import { dataCurta, hora } from "@/lib/rotulos";
 
 const TEXTO_CURTO = 320;
 // Atalhos para o campo "Como foi tratada?": só preenchem o texto, que ainda pode ser editado
@@ -13,7 +13,8 @@ const SUGESTOES = ["Respondida pelo dono", "Deixada como está"];
 
 // Uma avaliação ruim: o que ela diz, por que a rotina avisou e a resposta já pronta (montada pela rotina no tom do cliente)
 // para a equipe editar e publicar. Quando a empresa já respondeu no Google, o cartão mostra essa resposta e deixa
-// manter ou trocar. Como alternativa, dá para marcar como tratada sem publicar nada.
+// manter ou trocar. Como alternativa, dá para marcar como tratada sem publicar nada. Cada alerta em aberto mostra quando a
+// rotina conferiu a avaliação no Google pela última vez; se ela sumiu do perfil, não há resposta a publicar, só encerrar.
 export function AlertaAvaliacaoCartao({ a, podeEditar, assinatura }: { a: AlertaAvaliacao; podeEditar: boolean; assinatura?: string | null }) {
   const id = useId();
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -27,6 +28,8 @@ export function AlertaAvaliacaoCartao({ a, podeEditar, assinatura }: { a: Alerta
   const texto = a.texto?.trim() ?? "";
   const longo = texto.length > TEXTO_CURTO;
   const tratada = a.situacao === "tratada";
+  const conferencia = conferenciaDoAlerta(a);
+  const sumiu = a.no_google === "sumiu";
   const respostaAtual = a.resposta_atual?.trim() ?? "";
   const jaRespondida = respostaAtual !== "";
   const modeloPadrao = !a.resposta_sugerida?.trim(); // a rotina não montou uma resposta para este alerta
@@ -157,8 +160,30 @@ export function AlertaAvaliacaoCartao({ a, podeEditar, assinatura }: { a: Alerta
             </button>
           )}
         </div>
+      ) : sumiu ? (
+        <>
+          <p className="alerta-conferencia alerta-conferencia-atencao" suppressHydrationWarning>
+            Conferido no Google em {a.conferida_em ? `${dataCurta(a.conferida_em)} às ${hora(a.conferida_em)}` : "data desconhecida"}: {conferencia.texto}
+          </p>
+          <div className="alerta-sumiu" role="status">
+            <p>
+              <strong>Esta avaliação não aparece mais no Google.</strong> Não há o que responder. Se a rotina continuar sem encontrá-la, ela encerra este alerta
+              sozinha.
+            </p>
+            {podeEditar && (
+              <button type="button" className="btn" disabled={pendente} onClick={() => tratar(DESFECHO_SUMIU)}>
+                Encerrar alerta
+              </button>
+            )}
+          </div>
+        </>
       ) : (
         <>
+          <p className={`alerta-conferencia${conferencia.tom === "atencao" ? " alerta-conferencia-atencao" : ""}`} suppressHydrationWarning>
+            {conferencia.conferido && a.conferida_em
+              ? `Conferido no Google em ${dataCurta(a.conferida_em)} às ${hora(a.conferida_em)}: ${conferencia.texto}`
+              : conferencia.texto}
+          </p>
           {jaRespondida && (
             <div className="alerta-resposta-atual">
               <p className="alerta-resposta-atual-titulo">A empresa já respondeu no Google</p>

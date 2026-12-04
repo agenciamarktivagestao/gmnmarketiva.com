@@ -4,7 +4,7 @@ import type { AlertaAvaliacao } from "./avaliacoes-ruins";
 export function alertasDeDemonstracao(clienteIds: string[]): AlertaAvaliacao[] {
   const [a, b] = clienteIds;
   if (!a) return [];
-  const base = { review_id: null, avaliada_em: "2026-11-15", tratada_em: null, tratada_por: null, desfecho: null, resposta_sugerida: null, resposta_atual: null };
+  const base = { review_id: null, avaliada_em: "2026-11-15", tratada_em: null, tratada_por: null, desfecho: null, resposta_sugerida: null, resposta_atual: null, conferida_em: null, no_google: null };
   return [
     {
       ...base,
@@ -20,6 +20,8 @@ export function alertasDeDemonstracao(clienteIds: string[]): AlertaAvaliacao[] {
         "Pessoa, agradecemos o relato e lamentamos que o atendimento não tenha sido como esperado. Queremos entender o que aconteceu: fale com a nossa equipe pelo telefone ou WhatsApp do perfil.\n\nEquipe de exemplo",
       situacao: "nova",
       detectada_em: "2026-11-16T05:40:00Z",
+      conferida_em: "2026-11-17T05:40:00Z",
+      no_google: "sem_resposta",
     },
     {
       ...base,
@@ -61,6 +63,23 @@ export function alertasDeDemonstracao(clienteIds: string[]): AlertaAvaliacao[] {
       resposta_atual: "Texto de exemplo da resposta que a empresa já publicou no Google.",
       situacao: "nova",
       detectada_em: "2026-11-16T05:40:00Z",
+      conferida_em: "2026-11-17T05:40:00Z",
+      no_google: "respondida",
+    },
+    {
+      ...base,
+      id: "demo-alerta-5",
+      review_id: "demo-avaliacao-5",
+      cliente_id: a,
+      avaliador: "Pessoa de exemplo 5",
+      estrelas: 1,
+      texto: "Texto de exemplo: avaliação que já foi removida do perfil.",
+      motivo: "nota_e_comentario",
+      motivo_detalhe: "Reclama do preço",
+      situacao: "nova",
+      detectada_em: "2026-11-10T05:40:00Z",
+      conferida_em: "2026-11-17T05:40:00Z",
+      no_google: "sumiu",
     },
   ];
 }

@@ -14,8 +14,13 @@ export const DESFECHO_TROCA = "Nova resposta aprovada no painel. Ela substitui a
 // Texto gravado como desfecho quando a empresa já tinha respondido no Google e a equipe deixa essa resposta como está
 export const DESFECHO_MANTIDA = "A empresa já respondeu no Google e a resposta foi mantida.";
 
+// Texto gravado como desfecho quando a avaliação deixou de aparecer no perfil do Google (apagada, removida ou denunciada por outro caminho)
+export const DESFECHO_SUMIU = "A avaliação não aparece mais no Google, então não há o que responder.";
+
 export type MotivoAlerta = "nota" | "comentario" | "nota_e_comentario";
 export type SituacaoAlerta = "nova" | "tratada";
+// Resultado da última conferência da rotina no Google: existe sem resposta, existe e a empresa já respondeu, ou não aparece mais
+export type NoGoogle = "sem_resposta" | "respondida" | "sumiu";
 
 export type AlertaAvaliacao = {
   id: string;
@@ -34,6 +39,8 @@ export type AlertaAvaliacao = {
   desfecho: string | null;
   resposta_sugerida: string | null; // montada pela rotina no tom do cliente; a equipe edita e aprova
   resposta_atual: string | null; // o que a empresa já respondeu no Google (null = sem resposta)
+  conferida_em: string | null; // ISO: última vez que a rotina releu esta avaliação no Google (null = nunca)
+  no_google: NoGoogle | null; // o que a rotina encontrou nessa conferência
 };
 
 export const MOTIVOS: Record<MotivoAlerta, string> = {
@@ -43,6 +50,19 @@ export const MOTIVOS: Record<MotivoAlerta, string> = {
 };
 
 export const motivoRotulo = (m: MotivoAlerta) => MOTIVOS[m] ?? MOTIVOS.nota;
+
+// O que o cartão diz sobre a última conferência no Google. Sem conferência ou com a avaliação sumida, o tom é de atenção:
+// a equipe não deve agir como se a avaliação ainda estivesse lá.
+export function conferenciaDoAlerta(a: Pick<AlertaAvaliacao, "conferida_em" | "no_google">): {
+  conferido: boolean;
+  texto: string;
+  tom: "ok" | "atencao";
+} {
+  if (!a.conferida_em || !a.no_google) return { conferido: false, texto: "Ainda não conferido no Google.", tom: "atencao" };
+  if (a.no_google === "sumiu") return { conferido: true, texto: "a avaliação não aparece mais no perfil.", tom: "atencao" };
+  if (a.no_google === "respondida") return { conferido: true, texto: "a avaliação está no perfil e a empresa já respondeu.", tom: "ok" };
+  return { conferido: true, texto: "a avaliação está no perfil e a empresa ainda não respondeu.", tom: "ok" };
+}
 
 // Primeiro a nota mais baixa, depois a mais recente
 const maisUrgente = (a: AlertaAvaliacao, b: AlertaAvaliacao) =>

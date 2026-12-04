@@ -57,12 +57,13 @@ export async function responderAlertaAvaliacao(id: string, texto: string): Promi
   const sb = await supabaseServidor();
   const { data: a, error: e0 } = await sb
     .from("alertas_avaliacao")
-    .select("id,cliente_id,review_id,avaliador,estrelas,texto,situacao,resposta_atual")
+    .select("id,cliente_id,review_id,avaliador,estrelas,texto,situacao,resposta_atual,no_google")
     .eq("id", id)
     .maybeSingle();
   if (e0 || !a) return { erro: "Alerta não encontrado." };
   if (a.situacao !== "nova") return { erro: "Este alerta já foi tratado. Atualize a página." };
   if (!a.review_id) return { erro: "Este alerta não tem o código da avaliação no Google. Responda pelo perfil e marque como tratada." };
+  if (a.no_google === "sumiu") return { erro: "Esta avaliação não aparece mais no Google, então não há o que responder. Encerre o alerta." };
   const troca = Boolean(String(a.resposta_atual ?? "").trim());
 
   // O texto entra como rascunho e só vira "aprovado" depois que o alerta registrou a decisão
