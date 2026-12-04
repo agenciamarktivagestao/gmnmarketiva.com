@@ -3709,11 +3709,6 @@ input[type="radio"] {
 .desempenho-legenda-resumo {
   margin-bottom: 1rem;
 }
-.desempenho-trabalho {
-  max-width: 72ch;
-  margin-bottom: 0.5rem;
-  font-size: 0.95rem;
-}
 
 /* A variação: seta, palavra e número dizem a mesma coisa (nada depende só da cor) */
 .variacao {
@@ -4004,15 +3999,6 @@ input[type="radio"] {
   font-size: 0.82rem;
   color: var(--tinta-suave);
 }
-.desempenho-nota-grande {
-  font-size: 1rem;
-}
-.desempenho-nota-grande strong {
-  font-size: 2.1rem;
-  font-weight: 700;
-  font-stretch: 82%;
-  line-height: 1;
-}
 .desempenho-acoes {
   display: grid;
   gap: 0.35rem;
@@ -4137,14 +4123,8 @@ input[type="radio"] {
 .dash-c4 {
   grid-column: span 4;
 }
-.dash-c5 {
-  grid-column: span 5;
-}
 .dash-c6 {
   grid-column: span 6;
-}
-.dash-c7 {
-  grid-column: span 7;
 }
 .dash-c8 {
   grid-column: span 8;
@@ -4716,6 +4696,24 @@ input[type="radio"] {
   margin: 0;
   font-size: 0.85rem;
   color: var(--tinta-suave);
+}
+.alerta-resposta-atual {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--suave);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+.alerta-resposta-atual-titulo {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.alerta-resposta-atual blockquote {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .alerta-sem-resposta summary {
   display: flex;

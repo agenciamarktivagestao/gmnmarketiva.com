@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  DESFECHO_MANTIDA,
   DESFECHO_RESPOSTA,
+  DESFECHO_TROCA,
   LIMITE_DESFECHO,
   agruparPorCliente,
   contarPorNota,
   gerarRespostaPadrao,
+  respostaInicial,
   limparDesfecho,
   motivoRotulo,
   primeiroNome,
@@ -30,6 +33,8 @@ const alerta = (id: string, extra: Partial<AlertaAvaliacao> = {}): AlertaAvaliac
   tratada_em: null,
   tratada_por: null,
   desfecho: null,
+  resposta_sugerida: null,
+  resposta_atual: null,
   ...extra,
 });
 
@@ -163,4 +168,26 @@ test("a assinatura do cliente vai em um parágrafo à parte, e só quando existe
 test("o desfecho da resposta aprovada cabe no limite e não fala em denúncia", () => {
   assert.ok(DESFECHO_RESPOSTA.length <= LIMITE_DESFECHO);
   assert.doesNotMatch(DESFECHO_RESPOSTA, /denunci/i);
+});
+
+test("o campo da equipe começa com a resposta que a rotina montou, e só cai no modelo padrão quando não há", () => {
+  const montada = "Ana, lamentamos o ocorrido. Fale com a equipe da clínica pelo WhatsApp do perfil.\n\nEquipe da Clínica";
+  const a = alerta("a1", { avaliador: "ana silva", texto: "ruim", resposta_sugerida: `  ${montada}  ` });
+  assert.equal(respostaInicial(a, "Assinatura geral"), montada);
+  // sem resposta montada (alerta antigo ou lançado à mão): modelo padrão, com a assinatura do cliente
+  const sem = alerta("a2", { avaliador: "ana silva", texto: "ruim", resposta_sugerida: "   " });
+  const r = respostaInicial(sem, "Assinatura geral");
+  assert.ok(r.startsWith("Ana, agradecemos o relato"));
+  assert.ok(r.endsWith("\n\nAssinatura geral"));
+});
+
+test("o desfecho de resposta mantida cabe no limite e não promete nada que não aconteceu", () => {
+  assert.ok(DESFECHO_MANTIDA.length <= LIMITE_DESFECHO);
+  assert.doesNotMatch(DESFECHO_MANTIDA, /denunci|publicad/i);
+});
+
+test("o desfecho de troca avisa que a resposta atual será substituída e cabe no limite", () => {
+  assert.ok(DESFECHO_TROCA.length <= LIMITE_DESFECHO);
+  assert.match(DESFECHO_TROCA, /substitui/);
+  assert.notEqual(DESFECHO_TROCA, DESFECHO_RESPOSTA);
 });

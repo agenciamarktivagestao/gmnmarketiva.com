@@ -401,7 +401,7 @@ export async function listarConteudos(): Promise<Conteudo[]> {
 // Alertas de avaliação ruim (a rotina grava; a equipe trata)
 // ---------------------------------------------------------------------------
 const COLUNAS_ALERTA =
-  "id,cliente_id,review_id,avaliador,estrelas,texto,avaliada_em,motivo,motivo_detalhe,situacao,detectada_em,tratada_em,tratada_por,desfecho";
+  "id,cliente_id,review_id,avaliador,estrelas,texto,avaliada_em,motivo,motivo_detalhe,situacao,detectada_em,tratada_em,tratada_por,desfecho,resposta_sugerida,resposta_atual";
 
 export async function listarAlertasAvaliacao(): Promise<AlertaAvaliacao[]> {
   if (modoDemonstracao()) return alertasDeDemonstracao(demoClientes().map((c) => c.id));

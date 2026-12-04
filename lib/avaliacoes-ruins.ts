@@ -4,12 +4,15 @@ import type { Cliente } from "./tipos";
 // Quem decide o que é "ruim" é a rotina da madrugada: nota de 3 estrelas ou menos, ou comentário negativo mesmo com nota 4 ou 5.
 // O painel só mostra o que a rotina gravou e deixa a equipe marcar como tratada.
 
-export const NOTA_DE_ALERTA = 3; // nota igual ou menor que isto sempre vira alerta
 export const DIAS_DAS_TRATADAS = 30; // quanto tempo uma avaliação tratada continua na lista
 export const LIMITE_DESFECHO = 300;
 export const LIMITE_RESPOSTA = 4000; // o mesmo teto que o painel aceita para qualquer resposta a avaliação
 // Texto gravado como desfecho quando a equipe aprova a resposta sugerida no próprio cartão
 export const DESFECHO_RESPOSTA = "Resposta aprovada no painel. A rotina publica na próxima rodada e confere no Google.";
+// Texto gravado como desfecho quando a equipe troca uma resposta que a empresa já tinha publicado no Google
+export const DESFECHO_TROCA = "Nova resposta aprovada no painel. Ela substitui a que está no Google; a rotina troca na próxima rodada e confere.";
+// Texto gravado como desfecho quando a empresa já tinha respondido no Google e a equipe deixa essa resposta como está
+export const DESFECHO_MANTIDA = "A empresa já respondeu no Google e a resposta foi mantida.";
 
 export type MotivoAlerta = "nota" | "comentario" | "nota_e_comentario";
 export type SituacaoAlerta = "nova" | "tratada";
@@ -29,6 +32,8 @@ export type AlertaAvaliacao = {
   tratada_em: string | null;
   tratada_por: string | null;
   desfecho: string | null;
+  resposta_sugerida: string | null; // montada pela rotina no tom do cliente; a equipe edita e aprova
+  resposta_atual: string | null; // o que a empresa já respondeu no Google (null = sem resposta)
 };
 
 export const MOTIVOS: Record<MotivoAlerta, string> = {
@@ -95,6 +100,13 @@ export function gerarRespostaPadrao(d: { avaliador: string; texto?: string | nul
   const texto = corpo.charAt(0).toLocaleUpperCase("pt-BR") + corpo.slice(1);
   const assinatura = d.assinatura?.trim();
   return assinatura ? `${texto}\n\n${assinatura}` : texto;
+}
+
+// O que o campo da equipe mostra de início: a resposta que a rotina montou no tom do cliente ou, quando ela não gravou
+// nenhuma (alerta antigo ou lançado à mão), a resposta padrão
+export function respostaInicial(a: Pick<AlertaAvaliacao, "avaliador" | "texto" | "resposta_sugerida">, assinatura?: string | null): string {
+  const montada = a.resposta_sugerida?.trim();
+  return montada || gerarRespostaPadrao({ avaliador: a.avaliador, texto: a.texto, assinatura });
 }
 
 // O que a equipe escreve ao marcar como tratada: sem espaços sobrando e no máximo LIMITE_DESFECHO caracteres

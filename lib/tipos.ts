@@ -181,6 +181,7 @@ export type Conteudo = {
   decidido_em: string | null;
   publicado_em: string | null;
   criado_em: string;
+  substitui_resposta?: boolean; // true = a equipe mandou trocar a resposta que já está no Google
 };
 
 // Ajustes da rotina da madrugada (tela Rotina). A rotina lê estas duas tabelas antes de começar.

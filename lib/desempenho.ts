@@ -26,8 +26,6 @@ export type TermoBusca = {
 
 export type Reputacao = { cliente_id: string; dia: string; nota: number | null; total_avaliacoes: number | null };
 
-// O Google demora cerca de 3 dias para fechar um dia: a rotina só grava até hoje - 3
-export const ATRASO_DO_GOOGLE_EM_DIAS = 3;
 export const DIAS_DA_JANELA = 7;
 // Abaixo disto o percentual engana (de 2 para 4 não é "+100%"): mostramos a diferença em número
 export const BASE_MINIMA_PARA_PERCENTUAL = 10;
@@ -65,7 +63,6 @@ export type Totais = {
 };
 
 export const aparicoesDoDia = (d: DiaDesempenho) => d.maps_pc + d.busca_pc + d.maps_cel + d.busca_cel;
-export const contatosDoDia = (d: DiaDesempenho) => d.ligacoes + d.rotas + d.cliques_site + d.reservas;
 
 export function somar(dias: DiaDesempenho[]): Totais {
   const t: Totais = { aparicoes: 0, maps_pc: 0, busca_pc: 0, maps_cel: 0, busca_cel: 0, ligacoes: 0, rotas: 0, cliques_site: 0, reservas: 0, contatos: 0 };

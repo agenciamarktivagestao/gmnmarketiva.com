@@ -8,7 +8,7 @@ import { modoDemonstracao } from "@/lib/ambiente";
 import { supabaseServidor } from "@/lib/supabase";
 import type { Resultado } from "@/lib/acoes-tipos";
 import { conferirEntrada, conferirEscolha, type Conferida, type Resposta } from "@/lib/respostas";
-import { DESFECHO_RESPOSTA, limparDesfecho } from "@/lib/avaliacoes-ruins";
+import { DESFECHO_RESPOSTA, DESFECHO_TROCA, limparDesfecho } from "@/lib/avaliacoes-ruins";
 import { conferirNumeros, eClientePadrao } from "@/lib/rotina";
 import type { PayloadApprove, PayloadChoose, PayloadInput } from "@/lib/tipos";
 
@@ -46,7 +46,8 @@ export async function tratarAlertaAvaliacao(id: string, desfecho: string): Promi
 
 // A equipe aprova a resposta sugerida no próprio cartão. O painel não fala com o Google: o texto entra em
 // `conteudos` como resposta aprovada (o mesmo caminho das respostas aprovadas em Pendências), a rotina da madrugada
-// publica, confere no Google e marca como publicada. O alerta já sai da fila, com o desfecho padrão.
+// publica, confere no Google e marca como publicada. O alerta já sai da fila, com o desfecho padrão. Se a empresa já tinha
+// respondido no Google, o texto só entra como troca (substitui_resposta): sem isso a rotina não escreve por cima.
 export async function responderAlertaAvaliacao(id: string, texto: string): Promise<Resultado> {
   if (modoDemonstracao()) return DEMO;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { erro: "Alerta inválido." };
@@ -56,12 +57,13 @@ export async function responderAlertaAvaliacao(id: string, texto: string): Promi
   const sb = await supabaseServidor();
   const { data: a, error: e0 } = await sb
     .from("alertas_avaliacao")
-    .select("id,cliente_id,review_id,avaliador,estrelas,texto,situacao")
+    .select("id,cliente_id,review_id,avaliador,estrelas,texto,situacao,resposta_atual")
     .eq("id", id)
     .maybeSingle();
   if (e0 || !a) return { erro: "Alerta não encontrado." };
   if (a.situacao !== "nova") return { erro: "Este alerta já foi tratado. Atualize a página." };
   if (!a.review_id) return { erro: "Este alerta não tem o código da avaliação no Google. Responda pelo perfil e marque como tratada." };
+  const troca = Boolean(String(a.resposta_atual ?? "").trim());
 
   // O texto entra como rascunho e só vira "aprovado" depois que o alerta registrou a decisão
   const { data: c, error: e1 } = await sb
@@ -76,6 +78,7 @@ export async function responderAlertaAvaliacao(id: string, texto: string): Promi
       texto: limpo,
       status: "rascunho",
       origem: "equipe",
+      substitui_resposta: troca,
     })
     .select("id")
     .single();
@@ -84,7 +87,7 @@ export async function responderAlertaAvaliacao(id: string, texto: string): Promi
   const { data: usuario } = await sb.auth.getUser();
   const { data, error } = await sb
     .from("alertas_avaliacao")
-    .update({ situacao: "tratada", tratada_em: new Date().toISOString(), tratada_por: usuario.user?.email ?? null, desfecho: DESFECHO_RESPOSTA })
+    .update({ situacao: "tratada", tratada_em: new Date().toISOString(), tratada_por: usuario.user?.email ?? null, desfecho: troca ? DESFECHO_TROCA : DESFECHO_RESPOSTA })
     .eq("id", id)
     .eq("situacao", "nova")
     .select("id");
@@ -102,6 +105,7 @@ export async function responderAlertaAvaliacao(id: string, texto: string): Promi
   return { ok: true };
 }
 
+// Reabrir devolve o alerta para a fila e retira a resposta que a equipe aprovou e a rotina ainda não publicou
 export async function reabrirAlertaAvaliacao(id: string): Promise<Resultado> {
   if (modoDemonstracao()) return DEMO;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { erro: "Alerta inválido." };
@@ -111,9 +115,24 @@ export async function reabrirAlertaAvaliacao(id: string): Promise<Resultado> {
     .update({ situacao: "nova", tratada_em: null, tratada_por: null, desfecho: null })
     .eq("id", id)
     .eq("situacao", "tratada")
-    .select("id");
+    .select("id,cliente_id,review_id");
   if (error) return { erro: error.message };
   if (!data?.length) return { erro: "Sem permissão ou este alerta já foi reaberto. Atualize a página." };
+  const { cliente_id, review_id } = data[0];
+  if (review_id) {
+    const { error: e2 } = await sb
+      .from("conteudos")
+      .update({ status: "recusado" })
+      .eq("cliente_id", cliente_id)
+      .eq("review_id", review_id)
+      .eq("tipo", "resposta")
+      .eq("origem", "equipe")
+      .eq("status", "aprovado");
+    if (e2) {
+      atualizar();
+      return { erro: "O alerta foi reaberto, mas a resposta aprovada continua na fila. Recuse o texto em Conteúdo." };
+    }
+  }
   atualizar();
   return { ok: true };
 }

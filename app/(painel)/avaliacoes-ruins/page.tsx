@@ -30,8 +30,9 @@ export default async function AvaliacoesRuins() {
         </h1>
         <p className="lead">
           A rotina da madrugada olha as avaliações de todos os perfis e avisa aqui quando a nota é 3 estrelas ou menos, ou quando o comentário é
-          negativo, mesmo com nota alta. Ela não responde essas avaliações por conta própria: cada cartão traz uma resposta sugerida, que você edita e publica
-          (a rotina envia na próxima madrugada e confere no Google), ou então marca como tratada sem responder.
+          negativo, mesmo com nota alta. Ela não responde essas avaliações por conta própria: cada cartão já traz uma resposta pronta, no tom do cliente,
+          que você edita e publica (a rotina envia como se fosse a empresa, na próxima madrugada, e confere no Google). Se a empresa já respondeu no Google, o
+          cartão mostra essa resposta e você mantém ou troca. Também dá para marcar como tratada sem responder.
         </p>
         {novas.length > 0 && (
           <ul className="alerta-resumo" aria-label="Quantas esperam, por nota">
