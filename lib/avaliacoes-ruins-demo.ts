@@ -9,6 +9,7 @@ export function alertasDeDemonstracao(clienteIds: string[]): AlertaAvaliacao[] {
     {
       ...base,
       id: "demo-alerta-1",
+      review_id: "demo-avaliacao-1",
       cliente_id: a,
       avaliador: "Pessoa de exemplo 1",
       estrelas: 1,
@@ -43,7 +44,7 @@ export function alertasDeDemonstracao(clienteIds: string[]): AlertaAvaliacao[] {
       detectada_em: "2026-11-10T05:40:00Z",
       tratada_em: "2026-11-12T14:00:00Z",
       tratada_por: "equipe@exemplo.com",
-      desfecho: "Denunciada ao Google como avaliação falsa.",
+      desfecho: "Respondida pelo dono.",
     },
   ];
 }

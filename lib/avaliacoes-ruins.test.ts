@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LIMITE_DESFECHO, agruparPorCliente, contarPorNota, limparDesfecho, motivoRotulo, separarAlertas } from "./avaliacoes-ruins.ts";
+import {
+  DESFECHO_RESPOSTA,
+  LIMITE_DESFECHO,
+  agruparPorCliente,
+  contarPorNota,
+  gerarRespostaPadrao,
+  limparDesfecho,
+  motivoRotulo,
+  primeiroNome,
+  separarAlertas,
+} from "./avaliacoes-ruins.ts";
 import type { AlertaAvaliacao } from "./avaliacoes-ruins.ts";
 
 const AGORA = "2026-11-27T12:00:00Z";
@@ -108,7 +118,7 @@ test("a contagem por nota inclui as notas 4 e 5 de comentário negativo", () => 
 });
 
 test("o desfecho perde espaços sobrando e respeita o limite", () => {
-  assert.equal(limparDesfecho("  Denunciada   ao\nGoogle  "), "Denunciada ao Google");
+  assert.equal(limparDesfecho("  Respondida   pelo\ndono  "), "Respondida pelo dono");
   assert.equal(limparDesfecho(null), "");
   assert.equal(limparDesfecho("a".repeat(500)).length, LIMITE_DESFECHO);
 });
@@ -117,4 +127,40 @@ test("cada motivo tem um rótulo em português", () => {
   assert.equal(motivoRotulo("nota"), "Nota baixa");
   assert.equal(motivoRotulo("comentario"), "Comentário negativo");
   assert.equal(motivoRotulo("nota_e_comentario"), "Nota baixa e comentário negativo");
+});
+
+test("o primeiro nome vem com a inicial maiúscula e sem sobras", () => {
+  assert.equal(primeiroNome("deisy mery"), "Deisy");
+  assert.equal(primeiroNome("  KETI   Xavier"), "Keti");
+  assert.equal(primeiroNome("Maria Eduarda Mendes Martins"), "Maria");
+  assert.equal(primeiroNome("123 ???"), "");
+  assert.equal(primeiroNome(""), "");
+});
+
+test("a resposta sugerida lamenta, pede contato e não promete nada", () => {
+  const r = gerarRespostaPadrao({ avaliador: "keti xavier", texto: "Passei por uma situação ruim." });
+  assert.ok(r.startsWith("Keti, agradecemos o relato"));
+  assert.match(r, /lamentamos que a experiência não tenha sido boa/);
+  assert.match(r, /telefone ou WhatsApp do perfil/);
+  assert.ok(r.length <= 300);
+  // nada de preço, prazo, garantia, desconto, reembolso, culpa ou número
+  assert.doesNotMatch(r, /pre[çc]o|prazo|garantia|desconto|reembolso|desculp|culpa|\d|\{nome\}/i);
+});
+
+test("sem comentário, a resposta agradece a avaliação; sem nome, começa com maiúscula", () => {
+  const r = gerarRespostaPadrao({ avaliador: "???", texto: null });
+  assert.ok(r.startsWith("Agradecemos a avaliação e lamentamos"));
+  assert.doesNotMatch(r, /relato/);
+});
+
+test("a assinatura do cliente vai em um parágrafo à parte, e só quando existe", () => {
+  const com = gerarRespostaPadrao({ avaliador: "Ana", texto: "x", assinatura: "  Equipe Óticas Gouveia " });
+  assert.ok(com.endsWith("\n\nEquipe Óticas Gouveia"));
+  assert.equal(gerarRespostaPadrao({ avaliador: "Ana", texto: "x", assinatura: "   " }).includes("\n"), false);
+  assert.equal(gerarRespostaPadrao({ avaliador: "Ana", texto: "x" }).includes("\n"), false);
+});
+
+test("o desfecho da resposta aprovada cabe no limite e não fala em denúncia", () => {
+  assert.ok(DESFECHO_RESPOSTA.length <= LIMITE_DESFECHO);
+  assert.doesNotMatch(DESFECHO_RESPOSTA, /denunci/i);
 });

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AlertaAvaliacaoCartao } from "@/components/AlertaAvaliacaoCartao";
 import { agruparPorCliente, contarPorNota, separarAlertas } from "@/lib/avaliacoes-ruins";
-import { listarAlertasAvaliacao, listarClientes, usuarioAtual } from "@/lib/dados";
+import { listarAlertasAvaliacao, listarClientes, listarDiretrizes, usuarioAtual } from "@/lib/dados";
 
 export const metadata: Metadata = { title: "Avaliações ruins" };
 
@@ -10,7 +10,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 export default async function AvaliacoesRuins() {
   const agora = new Date();
-  const [usuario, clientes, alertas] = await Promise.all([usuarioAtual(), listarClientes(), listarAlertasAvaliacao()]);
+  const [usuario, clientes, alertas, diretrizes] = await Promise.all([usuarioAtual(), listarClientes(), listarAlertasAvaliacao(), listarDiretrizes()]);
   const podeEditar = usuario?.papel === "admin" || usuario?.papel === "editor";
   // Só os clientes ativos entram (o painel não lista os que saíram da operação)
   const ativos = new Set(clientes.map((c) => c.id));
@@ -18,6 +18,9 @@ export default async function AvaliacoesRuins() {
   const { novas } = separarAlertas(doPainel, agora);
   const porNota = contarPorNota(novas);
   const grupos = agruparPorCliente(doPainel, clientes, agora);
+  // A assinatura da resposta sugerida: a do cliente, ou a geral quando o cliente não tem a sua
+  const assinaturaGeral = diretrizes.find((d) => d.cliente_id === null)?.assinatura?.trim() ?? "";
+  const assinaturaDe = (clienteId: string) => diretrizes.find((d) => d.cliente_id === clienteId)?.assinatura?.trim() || assinaturaGeral;
 
   return (
     <>
@@ -27,8 +30,8 @@ export default async function AvaliacoesRuins() {
         </h1>
         <p className="lead">
           A rotina da madrugada olha as avaliações de todos os perfis e avisa aqui quando a nota é 3 estrelas ou menos, ou quando o comentário é
-          negativo, mesmo com nota alta. Ela não responde essas avaliações: você decide como recorrer (responder, denunciar ao Google ou deixar como está) e
-          marca como tratada.
+          negativo, mesmo com nota alta. Ela não responde essas avaliações por conta própria: cada cartão traz uma resposta sugerida, que você edita e publica
+          (a rotina envia na próxima madrugada e confere no Google), ou então marca como tratada sem responder.
         </p>
         {novas.length > 0 && (
           <ul className="alerta-resumo" aria-label="Quantas esperam, por nota">
@@ -62,10 +65,10 @@ export default async function AvaliacoesRuins() {
             </p>
             <div className="alerta-lista">
               {g.novas.map((a) => (
-                <AlertaAvaliacaoCartao key={a.id} a={a} podeEditar={podeEditar} />
+                <AlertaAvaliacaoCartao key={a.id} a={a} podeEditar={podeEditar} assinatura={assinaturaDe(a.cliente_id)} />
               ))}
               {g.tratadas.map((a) => (
-                <AlertaAvaliacaoCartao key={a.id} a={a} podeEditar={podeEditar} />
+                <AlertaAvaliacaoCartao key={a.id} a={a} podeEditar={podeEditar} assinatura={assinaturaDe(a.cliente_id)} />
               ))}
             </div>
           </section>

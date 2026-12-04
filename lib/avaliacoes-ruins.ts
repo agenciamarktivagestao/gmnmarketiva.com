@@ -7,6 +7,9 @@ import type { Cliente } from "./tipos";
 export const NOTA_DE_ALERTA = 3; // nota igual ou menor que isto sempre vira alerta
 export const DIAS_DAS_TRATADAS = 30; // quanto tempo uma avaliação tratada continua na lista
 export const LIMITE_DESFECHO = 300;
+export const LIMITE_RESPOSTA = 4000; // o mesmo teto que o painel aceita para qualquer resposta a avaliação
+// Texto gravado como desfecho quando a equipe aprova a resposta sugerida no próprio cartão
+export const DESFECHO_RESPOSTA = "Resposta aprovada no painel. A rotina publica na próxima rodada e confere no Google.";
 
 export type MotivoAlerta = "nota" | "comentario" | "nota_e_comentario";
 export type SituacaoAlerta = "nova" | "tratada";
@@ -72,6 +75,26 @@ export function contarPorNota(novas: AlertaAvaliacao[]) {
     porNota[a.estrelas] = (porNota[a.estrelas] ?? 0) + 1;
   });
   return porNota;
+}
+
+// Primeiro nome de quem avaliou, com a inicial maiúscula ("deisy mery" vira "Deisy"). Vazio se o nome não tiver letras.
+export function primeiroNome(avaliador: string): string {
+  const palavra = String(avaliador ?? "").trim().split(/\s+/)[0] ?? "";
+  const limpa = palavra.replace(/[^\p{L}'-]/gu, "");
+  if (!limpa) return "";
+  return limpa.charAt(0).toLocaleUpperCase("pt-BR") + limpa.slice(1).toLocaleLowerCase("pt-BR");
+}
+
+// A resposta sugerida para uma avaliação ruim. Segue o padrão da rotina: lamenta sem admitir culpa, diz que quer
+// entender o caso e manda para o telefone ou WhatsApp do perfil. Sem preço, prazo, garantia, promessa ou dado de
+// saúde, e sem pronome de tratamento, para servir a qualquer cliente. A equipe pode editar antes de publicar.
+export function gerarRespostaPadrao(d: { avaliador: string; texto?: string | null; assinatura?: string | null }): string {
+  const nome = primeiroNome(d.avaliador);
+  const agradece = d.texto?.trim() ? "agradecemos o relato" : "agradecemos a avaliação";
+  const corpo = `${nome ? `${nome}, ` : ""}${agradece} e lamentamos que a experiência não tenha sido boa. Queremos entender o que aconteceu. Por favor, fale com a nossa equipe pelo telefone ou WhatsApp do perfil.`;
+  const texto = corpo.charAt(0).toLocaleUpperCase("pt-BR") + corpo.slice(1);
+  const assinatura = d.assinatura?.trim();
+  return assinatura ? `${texto}\n\n${assinatura}` : texto;
 }
 
 // O que a equipe escreve ao marcar como tratada: sem espaços sobrando e no máximo LIMITE_DESFECHO caracteres

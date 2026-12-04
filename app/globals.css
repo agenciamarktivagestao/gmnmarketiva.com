@@ -4712,6 +4712,29 @@ input[type="radio"] {
 .alerta-avaliacao .avaliacao-resposta input[type="text"] {
   width: 100%;
 }
+.alerta-aviso-substitui {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+.alerta-sem-resposta summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alerta-sem-resposta summary::before {
+  content: "+" / "";
+  margin-right: 0.5rem;
+  font-weight: 700;
+}
+.alerta-sem-resposta[open] summary::before {
+  content: "\2212" / "";
+}
+.alerta-sem-resposta[open] summary {
+  margin-bottom: 0.25rem;
+}
 .avaliacao-feita p {
   margin: 0 0 0.3rem;
 }

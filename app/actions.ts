@@ -8,7 +8,7 @@ import { modoDemonstracao } from "@/lib/ambiente";
 import { supabaseServidor } from "@/lib/supabase";
 import type { Resultado } from "@/lib/acoes-tipos";
 import { conferirEntrada, conferirEscolha, type Conferida, type Resposta } from "@/lib/respostas";
-import { limparDesfecho } from "@/lib/avaliacoes-ruins";
+import { DESFECHO_RESPOSTA, limparDesfecho } from "@/lib/avaliacoes-ruins";
 import { conferirNumeros, eClientePadrao } from "@/lib/rotina";
 import type { PayloadApprove, PayloadChoose, PayloadInput } from "@/lib/tipos";
 
@@ -29,7 +29,7 @@ export async function tratarAlertaAvaliacao(id: string, desfecho: string): Promi
   if (modoDemonstracao()) return DEMO;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { erro: "Alerta inválido." };
   const texto = limparDesfecho(desfecho);
-  if (!texto) return { erro: "Conte em poucas palavras como foi tratada (por exemplo: denunciada ao Google)." };
+  if (!texto) return { erro: "Conte em poucas palavras como foi tratada (por exemplo: respondida pelo dono)." };
   const sb = await supabaseServidor();
   const { data: usuario } = await sb.auth.getUser();
   const { data, error } = await sb
@@ -40,6 +40,64 @@ export async function tratarAlertaAvaliacao(id: string, desfecho: string): Promi
     .select("id");
   if (error) return { erro: error.message };
   if (!data?.length) return { erro: "Sem permissão ou este alerta já foi tratado. Atualize a página." };
+  atualizar();
+  return { ok: true };
+}
+
+// A equipe aprova a resposta sugerida no próprio cartão. O painel não fala com o Google: o texto entra em
+// `conteudos` como resposta aprovada (o mesmo caminho das respostas aprovadas em Pendências), a rotina da madrugada
+// publica, confere no Google e marca como publicada. O alerta já sai da fila, com o desfecho padrão.
+export async function responderAlertaAvaliacao(id: string, texto: string): Promise<Resultado> {
+  if (modoDemonstracao()) return DEMO;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { erro: "Alerta inválido." };
+  const limpo = String(texto ?? "").trim().slice(0, 4000);
+  const falha = validarTexto("resposta", limpo);
+  if (falha) return { erro: falha };
+  const sb = await supabaseServidor();
+  const { data: a, error: e0 } = await sb
+    .from("alertas_avaliacao")
+    .select("id,cliente_id,review_id,avaliador,estrelas,texto,situacao")
+    .eq("id", id)
+    .maybeSingle();
+  if (e0 || !a) return { erro: "Alerta não encontrado." };
+  if (a.situacao !== "nova") return { erro: "Este alerta já foi tratado. Atualize a página." };
+  if (!a.review_id) return { erro: "Este alerta não tem o código da avaliação no Google. Responda pelo perfil e marque como tratada." };
+
+  // O texto entra como rascunho e só vira "aprovado" depois que o alerta registrou a decisão
+  const { data: c, error: e1 } = await sb
+    .from("conteudos")
+    .insert({
+      cliente_id: a.cliente_id,
+      tipo: "resposta",
+      avaliador: String(a.avaliador).slice(0, 120),
+      estrelas: a.estrelas >= 1 && a.estrelas <= 5 ? a.estrelas : null,
+      avaliacao: a.texto ? String(a.texto).slice(0, 2000) : null,
+      review_id: a.review_id,
+      texto: limpo,
+      status: "rascunho",
+      origem: "equipe",
+    })
+    .select("id")
+    .single();
+  if (e1 || !c) return { erro: "Sem permissão para criar a resposta." };
+
+  const { data: usuario } = await sb.auth.getUser();
+  const { data, error } = await sb
+    .from("alertas_avaliacao")
+    .update({ situacao: "tratada", tratada_em: new Date().toISOString(), tratada_por: usuario.user?.email ?? null, desfecho: DESFECHO_RESPOSTA })
+    .eq("id", id)
+    .eq("situacao", "nova")
+    .select("id");
+  if (error || !data?.length) {
+    await sb.from("conteudos").delete().eq("id", c.id).eq("status", "rascunho");
+    return { erro: error?.message ?? "Sem permissão ou o alerta já mudou. Atualize a página." };
+  }
+
+  const { error: e2 } = await sb.from("conteudos").update({ status: "aprovado" }).eq("id", c.id).eq("status", "rascunho");
+  if (e2) {
+    atualizar();
+    return { erro: "A decisão foi registrada, mas a resposta ficou como rascunho. Aprove o texto em Conteúdo." };
+  }
   atualizar();
   return { ok: true };
 }
