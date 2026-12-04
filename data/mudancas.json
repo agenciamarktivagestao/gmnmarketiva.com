@@ -1,5 +1,55 @@
 [
   {
+    "feito_em": "2026-12-04T12:50:00-03:00",
+    "titulo": "Avaliações ruins: resposta pronta de cada cliente e trava para não trocar resposta que já existe",
+    "resumo": "A rotina da madrugada passa a deixar, em todo alerta de avaliação ruim, uma resposta pronta no tom do cliente. Você edita e aprova no cartão e a rotina publica como se fosse a empresa. Se a empresa já respondeu no Google, o cartão mostra essa resposta e a rotina nunca escreve por cima sem você mandar trocar.",
+    "itens": [
+      "Cada alerta novo traz a resposta sugerida montada pela rotina, com o tom, o tratamento e a assinatura do cliente; vale para todos os clientes ativos",
+      "Quando a empresa já respondeu no Google, o cartão mostra o texto atual, com os botões \"Manter a resposta atual\" e \"Trocar a resposta\"",
+      "Só \"Trocar a resposta\" substitui o texto que está no Google; sem isso a rotina segura a aprovação e avisa no relatório",
+      "\"Reabrir\" um alerta retira a resposta aprovada que a rotina ainda não publicou",
+      "As cinco respostas padrão aprovadas hoje às 11:23 (três da Ótica Av. Rio de Janeiro e duas da Clínica) não vão ser publicadas: quatro dessas avaliações já tinham resposta da empresa e uma não aparece mais no Google",
+      "A frase sobre denunciar ao Google saiu do texto da rotina, e a lista de avaliações seguradas foi enxugada",
+      "Resolvidos os dois pontos que estavam pendentes na novidade das 11:20"
+    ],
+    "como_testar": "Abra Avaliações ruins: um alerta em aberto mostra a resposta pronta, e um alerta cuja avaliação já foi respondida mostra \"A empresa já respondeu no Google\" com Manter ou Trocar. A resposta pronta montada pela rotina só aparece nos alertas criados a partir da próxima madrugada (a rotina também completa os alertas antigos que ainda estiverem sem resposta, até 20 por noite); até lá o cartão usa o modelo padrão.",
+    "pendente": "O alerta antigo da Dra. Ana Luiza foi lançado à mão e não tem o código da avaliação no Google: ele continua com o modelo padrão e a resposta tem de ser dada pelo perfil.",
+    "tipo": "painel",
+    "commit_sha": null,
+    "autor": "Claude"
+  },
+  {
+    "feito_em": "2026-12-04T12:48:00-03:00",
+    "titulo": "Limpeza do sistema: código, banco, rotina e documentação",
+    "resumo": "Revisão geral para tirar o que não serve mais. Nada muda no que você vê, exceto o texto da rotina, que ficou mais curto e atual.",
+    "itens": [
+      "Código sem uso removido: 3 constantes e funções, 4 estilos de tela e opções de coluna que ninguém usava",
+      "Banco: duas regras de acesso ajustadas e dois índices criados, como o verificador do Supabase pedia",
+      "Texto da rotina enxugado: saíram os itens do backlog já concluídos, a lista de fotos antigas e histórias já resolvidas dos perfis; entrou a postagem semanal como etapa própria e a Aline Ceccotti marcada como fora da operação",
+      "O guia docs/rotina-sistema.md foi reescrito e deixou de repetir um trecho antigo do texto da rotina"
+    ],
+    "como_testar": "Navegue pelo painel (Painel, Desempenho, Avaliações ruins, Novidades): tudo deve abrir e se parecer com antes.",
+    "pendente": "Dois pontos dependem do dono, no painel do Supabase: ligar a proteção contra senhas vazadas e conferir as URLs de autenticação.",
+    "tipo": "painel",
+    "commit_sha": null,
+    "autor": "Claude"
+  },
+  {
+    "feito_em": "2026-12-04T12:38:00-03:00",
+    "titulo": "Limpa Cano: endereço escondido, perfil só com área de atendimento",
+    "resumo": "A pedido do dono, o endereço do perfil da Limpa Cano foi escondido para ajudar na verificação do Google. O perfil segue com as mesmas 9 áreas de atendimento.",
+    "itens": [
+      "O endereço (a rua aparecia duas vezes e sem número) foi removido do perfil; o endereço antigo está guardado no Histórico do cliente",
+      "As 9 áreas de atendimento foram mantidas",
+      "Conferido lendo o perfil de volta: sem endereço e com as 9 áreas"
+    ],
+    "como_testar": "Abra o cliente Limpa Cano e veja o Histórico: a linha de hoje traz o endereço antigo e o que mudou.",
+    "pendente": "O perfil continua sem verificação no Google e com o nome genérico \"Desentupidora - Londrina\", que só o dono consegue corrigir no painel do Google.",
+    "tipo": "dados",
+    "commit_sha": null,
+    "autor": "Claude"
+  },
+  {
     "feito_em": "2026-12-04T11:20:00-03:00",
     "titulo": "Avaliações ruins: resposta sugerida para aprovar, e a opção de denunciar saiu",
     "resumo": "Cada avaliação ruim agora traz uma resposta pronta no padrão da agência. Você edita, aprova no próprio cartão e a rotina publica na madrugada seguinte e confere no Google. A opção \"Denunciada ao Google\" foi tirada do painel.",
@@ -12,7 +62,7 @@
       "Alerta lançado à mão, sem o código da avaliação no Google, não publica por aqui: responda pelo perfil e marque como tratada"
     ],
     "como_testar": "Abra Avaliações ruins: cada cartão em aberto mostra a Resposta sugerida. Edite o texto, clique em Publicar resposta e confirme que o alerta passa a Tratada com o desfecho \"Resposta aprovada no painel\". Na manhã seguinte, a resposta deve estar visível no Google.",
-    "pendente": "Se a avaliação já tem resposta da empresa, a nova substitui a atual. O texto da rotina ainda segura de responder as três de 1 estrela da Av. Rio de Janeiro e a da Clínica: resposta aprovada nelas só sai depois que esse texto for liberado. O texto da rotina ainda cita \"denunciar ao Google\" numa frase explicativa.",
+    "pendente": null,
     "tipo": "painel",
     "commit_sha": null,
     "autor": "Claude"
