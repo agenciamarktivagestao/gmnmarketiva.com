@@ -1,5 +1,23 @@
 [
   {
+    "feito_em": "2026-12-04T16:34:00-03:00",
+    "titulo": "Avaliações ruins: cada alerta é conferido no Google toda noite, e o que sumiu do perfil deixa de pedir resposta",
+    "resumo": "O alerta mostrava a avaliação como esperando resposta sem checar se ela ainda existia no Google. Agora a rotina relê cada alerta em aberto toda noite, o cartão mostra quando foi a última conferência e, se a avaliação sumiu do perfil, não deixa mais responder.",
+    "itens": [
+      "Cada alerta em aberto mostra \"Conferido no Google em (data e hora)\" e o que foi encontrado: sem resposta, já respondida ou não aparece mais",
+      "Avaliação que sumiu do perfil ganha um aviso, sem editor de resposta e com o botão \"Encerrar alerta\"; se a rotina continuar sem achá-la na noite seguinte, encerra o alerta sozinha e recusa a resposta aprovada que não saiu",
+      "A conferência lê avaliações antigas também: o Windsor devolve mais que 30 dias quando se pede um período largo, e a publicação de respostas passa a usar essa leitura",
+      "A Prévia do perfil agora é gravada toda noite para todos os clientes ativos, inclusive os só de leitura, e a rotina confere no fim se algum ficou com mais de 20 horas (João Cândido estava com 14 dias, o Casal com 3 e o Restaurante nunca tinha sido lido)",
+      "Corrigido hoje: o alerta da Dra. Ana Luiza foi ligado à avaliação real de 10/10, que continua sem resposta; os 5 alertas já tratados foram marcados com o que o Google mostra hoje (4 já respondidas e a da Clínica de 17/11 sumida)",
+      "A opção \"Denunciar ao Google\" também saiu da pendência aberta da Dra. Ana Luiza"
+    ],
+    "como_testar": "Abra Avaliações ruins: cada alerta em aberto mostra a linha de conferência. Depois da madrugada de 05/12, confira se a data e a hora da conferência mudaram em todos e se a Prévia do perfil de João Cândido, Casal e Restaurante foi atualizada.",
+    "pendente": "A conferência automática começa na madrugada de 04 para 05/12; até lá, só os alertas corrigidos hoje têm conferência. O Google pode demorar a refletir uma avaliação apagada, por isso a rotina só encerra o alerta depois de duas noites sem achá-la.",
+    "tipo": "painel",
+    "commit_sha": null,
+    "autor": "Claude"
+  },
+  {
     "feito_em": "2026-12-04T12:50:00-03:00",
     "titulo": "Avaliações ruins: resposta pronta de cada cliente e trava para não trocar resposta que já existe",
     "resumo": "A rotina da madrugada passa a deixar, em todo alerta de avaliação ruim, uma resposta pronta no tom do cliente. Você edita e aprova no cartão e a rotina publica como se fosse a empresa. Se a empresa já respondeu no Google, o cartão mostra essa resposta e a rotina nunca escreve por cima sem você mandar trocar.",
