@@ -1,5 +1,23 @@
 [
   {
+    "feito_em": "2026-12-04T11:20:00-03:00",
+    "titulo": "Avaliações ruins: resposta sugerida para aprovar, e a opção de denunciar saiu",
+    "resumo": "Cada avaliação ruim agora traz uma resposta pronta no padrão da agência. Você edita, aprova no próprio cartão e a rotina publica na madrugada seguinte e confere no Google. A opção \"Denunciada ao Google\" foi tirada do painel.",
+    "itens": [
+      "Resposta sugerida em cada cartão: agradece o relato, lamenta sem admitir culpa, diz que quer entender o caso e indica o telefone ou WhatsApp do perfil",
+      "A assinatura do cliente (por exemplo, Equipe Óticas Gouveia) entra sozinha no fim do texto, quando existe",
+      "Botão \"Publicar resposta\": o texto vai como aprovado e o alerta já sai da fila; a rotina publica e confere no Google",
+      "\"Tratar sem publicar resposta\" continua disponível, com os atalhos \"Respondida pelo dono\" e \"Deixada como está\"",
+      "Saiu o atalho \"Denunciada ao Google\" e o texto da tela deixou de falar em denúncia",
+      "Alerta lançado à mão, sem o código da avaliação no Google, não publica por aqui: responda pelo perfil e marque como tratada"
+    ],
+    "como_testar": "Abra Avaliações ruins: cada cartão em aberto mostra a Resposta sugerida. Edite o texto, clique em Publicar resposta e confirme que o alerta passa a Tratada com o desfecho \"Resposta aprovada no painel\". Na manhã seguinte, a resposta deve estar visível no Google.",
+    "pendente": "Se a avaliação já tem resposta da empresa, a nova substitui a atual. O texto da rotina ainda segura de responder as três de 1 estrela da Av. Rio de Janeiro e a da Clínica: resposta aprovada nelas só sai depois que esse texto for liberado. O texto da rotina ainda cita \"denunciar ao Google\" numa frase explicativa.",
+    "tipo": "painel",
+    "commit_sha": null,
+    "autor": "Claude"
+  },
+  {
     "feito_em": "2026-11-30T17:40:00-03:00",
     "titulo": "Casal Eletricista: descrição, categoria e serviços para buscas, com valor sob orçamento",
     "resumo": "O perfil do Casal foi reforçado para aparecer em buscas como padrão de energia e eletricista em Londrina. A descrição foi reescrita, entrou uma categoria adicional e a lista de serviços passou de 33 para 43, todos com \"Valor sob orçamento\" e sem preço.",
