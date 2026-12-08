@@ -10,6 +10,7 @@ import { kindDemonstracao } from "./kinds";
 import { normalizarMudancas } from "./mudancas";
 import { normalizarPerfil } from "./perfil";
 import { lerPosicoes } from "./ranking";
+import type { AvaliacoesDoDia } from "./resultados";
 import type { Medicao } from "./ranking";
 import { rankingDemonstracao } from "./ranking-demo";
 import { AJUSTES_PADRAO, normalizarAjustes } from "./rotina";
@@ -251,6 +252,22 @@ export const listarReputacao = cache(async (desdeDia: string): Promise<Reputacao
     sb.from("desempenho_reputacao").select("cliente_id,dia,nota,total_avaliacoes").gte("dia", desdeDia).order("dia").order("cliente_id").range(de, ate),
   );
   return linhas.map((r) => ({ ...r, nota: r.nota === null ? null : Number(r.nota) }));
+});
+
+// Avaliações recebidas e respondidas em cada dia (a rotina regrava os últimos 30 dias toda noite).
+// Se a leitura falhar, o relatório sai sem esse bloco em vez de derrubar a página inteira.
+export const listarAvaliacoesPorDia = cache(async (desdeDia: string, clienteId?: string): Promise<AvaliacoesDoDia[]> => {
+  if (modoDemonstracao()) return [];
+  try {
+    const sb = await supabaseServidor();
+    return await lerEmPaginas<AvaliacoesDoDia>((de, ate) => {
+      const consulta = sb.from("desempenho_avaliacoes").select("dia,recebidas,respondidas").gte("dia", desdeDia).order("dia").range(de, ate);
+      return clienteId ? consulta.eq("cliente_id", clienteId) : consulta;
+    });
+  } catch (e) {
+    console.error("avaliações por dia:", e instanceof Error ? e.message : e);
+    return [];
+  }
 });
 
 // Ranking regional: as medições de posição no Google Maps (uma varredura a cada 15 dias), da mais antiga para a mais nova.

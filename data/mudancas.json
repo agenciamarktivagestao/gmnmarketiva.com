@@ -1,5 +1,22 @@
 [
   {
+    "feito_em": "2026-12-08T17:30:00-03:00",
+    "titulo": "Resultados do cliente em PDF: folha mensal para a equipe baixar e enviar",
+    "resumo": "Na página Desempenho de cada cliente há agora o bloco \"Resultados em PDF\": escolha um mês fechado e baixe a folha com aparições no Google, ligações, pedidos de rota, cliques no site, avaliações respondidas e a posição no Google Maps, sempre comparando com o mês anterior.",
+    "itens": [
+      "Botão \"Baixar PDF\" na página Desempenho de cada cliente, com seletor de mês (só aparecem meses fechados, com todos os dias gravados)",
+      "A folha traz os quatro números principais com a variação sobre o mês anterior, o gráfico por dia, de onde vieram as aparições (Maps ou busca, celular ou computador) e o que as pessoas fizeram depois de ver o perfil",
+      "Avaliações respondidas: quantas chegaram no mês e quantas a empresa respondeu. A posição no Google Maps (taxa de presença no top 3) entra quando houver medição do mês",
+      "Nova tabela desempenho_avaliacoes, com as avaliações recebidas e respondidas por dia (já preenchida de 09/11 a 07/12 para os 17 perfis com leitura)",
+      "Nova biblioteca @react-pdf/renderer para montar o arquivo; o PDF sai do servidor e não guarda nada no banco"
+    ],
+    "como_testar": "Abra Clientes, escolha um cliente, entre em Desempenho e, no bloco \"Resultados em PDF\", escolha novembro de 2026 e clique em \"Baixar PDF\". Confira os números contra a própria página Desempenho.",
+    "pendente": "A folha de novembro sai sem comparação (os dados começam em 28/10) e com avaliações só a partir de 09/11. A posição no Google Maps só aparece depois da primeira medição GeoGrid do mês. Para as avaliações de dezembro em diante ficarem completas, a rotina da madrugada precisa gravar desempenho_avaliacoes todas as noites: essa mudança no texto da rotina ainda precisa ser aplicada.",
+    "tipo": "painel",
+    "commit_sha": null,
+    "autor": "Claude"
+  },
+  {
     "feito_em": "2026-12-04T16:34:00-03:00",
     "titulo": "Avaliações ruins: cada alerta é conferido no Google toda noite, e o que sumiu do perfil deixa de pedir resposta",
     "resumo": "O alerta mostrava a avaliação como esperando resposta sem checar se ela ainda existia no Google. Agora a rotina relê cada alerta em aberto toda noite, o cartão mostra quando foi a última conferência e, se a avaliação sumiu do perfil, não deixa mais responder.",

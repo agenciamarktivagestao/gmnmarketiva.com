@@ -18,6 +18,7 @@ A rotina fala com o Google pelo Windsor.ai (conector `google_my_business`) e com
 | `historico` | uma linha por ação (e por perfil olhado sem nada a fazer), com `conferido_em` |
 | `perfis_leitura` | a prévia de cada perfil ativo, sobrescrita a cada rodada; no fim da noite a rotina confere se algum ficou com mais de 20 horas e corrige |
 | `desempenho_diario`, `desempenho_termos`, `desempenho_reputacao` | os números do Google, só até hoje menos 4 dias |
+| `desempenho_avaliacoes` | por cliente e por dia: quantas avaliações chegaram e quantas a empresa já respondeu; a rotina regrava os 29 dias que terminam ontem, todas as noites (abaixo) |
 | `alertas_avaliacao` | as avaliações ruins, com a resposta pronta (abaixo) |
 | `pendencias`, `servicos`, `midias`, `conteudos` | só o status, depois de conferir no Google |
 
@@ -39,6 +40,16 @@ O alerta é uma foto do momento em que a rotina viu a avaliação; sem conferir,
 - `sumiu`: não aparece mais. Só vale com uma leitura boa do perfil (que devolveu outras avaliações). Na primeira noite o alerta continua aberto, com aviso no painel e sem opção de responder. Se na noite seguinte continuar sumida, a rotina encerra o alerta sozinha (`tratada_por = 'rotina'`, desfecho "não aparece mais no Google") e recusa a resposta aprovada que ainda não saiu.
 
 O Windsor lista avaliações antigas se `date_from` e `date_to` forem largos (testado em 04/12/2026), então a conferência e a publicação usam uma janela que começa na data da avaliação, e não só `last_30d`: uma avaliação ausente de uma leitura de 30 dias pode ser apenas antiga. Alerta lançado à mão, sem `review_id`, é procurado por avaliador, nota e data; achando exatamente uma, a rotina preenche o código.
+
+## Folha mensal de Resultados (PDF)
+
+Na página **Desempenho** de cada cliente, a equipe escolhe um mês fechado e clica em **Baixar PDF**. O arquivo sai de `/clientes/<slug>/resultados.pdf?mes=AAAA-MM` (rota que exige login, `runtime nodejs`, sem cache) e é montado com `@react-pdf/renderer`. Sem `mes`, usa o mês fechado mais recente.
+
+- **Conteúdo**: aparições no Google, ligações, pedidos de rota e cliques no site, cada um comparado com o mês anterior; gráfico por dia; origem das aparições (Maps e busca, celular e computador); o que as pessoas fizeram depois de ver o perfil; avaliações respondidas (X de N recebidas); e, quando houver medição no mês, a posição no Google Maps (palavra, top 3, 20 primeiros e mudança). Nota em estrelas, termos de busca e ações da equipe ficam de fora por decisão do dono.
+- **Mês fechado**: só vale quando todos os dias do mês têm linha em `desempenho_diario` para aquele cliente. A comparação com o mês anterior só aparece se o mês anterior também estiver completo; senão a folha avisa que é o primeiro mês acompanhado.
+- **Avaliações**: vêm de `desempenho_avaliacoes`. Se faltarem dias, a folha mostra só o período coberto e avisa. A rotina grava essa tabela todas as noites (`historico` não serve para contar respostas: tem linhas agregadas e de correção).
+- **Posição no Google Maps**: lida de `desempenho_ranking` (taxa de presença no top 3), alimentada pelas medições GeoGrid que a agência roda duas vezes por mês no computador dela. Sem medição no mês, o bloco não aparece.
+- **Limite do Windsor**: o plano Trial só entrega os últimos 30 dias. O que não foi gravado na época não pode ser recuperado depois; por isso a folha de novembro de 2026 sai sem comparação (os dados começam em 28/10) e as avaliações de novembro cobrem só a partir de 09/11.
 
 ## Execução do que a equipe aprovou
 

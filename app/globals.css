@@ -3275,6 +3275,49 @@ input[type="radio"] {
   background: var(--preto);
 }
 
+/* Relatório de resultados em PDF, na tela de desempenho do cliente */
+.resultados-pdf {
+  margin: 0 0 1.5rem;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--suave);
+}
+.resultados-pdf-titulo {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.resultados-pdf .dica-secao {
+  margin: 0 0 0.75rem;
+}
+.resultados-pdf-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+.resultados-pdf-campo {
+  width: 15rem;
+  max-width: 100%;
+}
+.resultados-pdf-campo label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .resultados-pdf-campo,
+  .resultados-pdf-form .btn {
+    width: 100%;
+  }
+}
+
+@media print {
+  .resultados-pdf {
+    display: none;
+  }
+}
+
 /* Bloco da equipe, na semana do cliente */
 .link-cliente > p {
   max-width: 62ch;

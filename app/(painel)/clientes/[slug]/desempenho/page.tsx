@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { BaixarResultados } from "@/components/BaixarResultados";
 import { BarrasRanking } from "@/components/BarrasRanking";
 import { CartaoDoPainel } from "@/components/CartaoDoPainel";
 import { GraficoDiario } from "@/components/GraficoDiario";
@@ -35,6 +36,7 @@ import {
 } from "@/lib/desempenho";
 import type { DiaDesempenho } from "@/lib/desempenho";
 import { agruparPorPalavra } from "@/lib/ranking";
+import { mesesDisponiveis } from "@/lib/resultados";
 import { TIPO_EVENTO } from "@/lib/rotulos";
 import { GRUPOS, diaChave, grupoDoTipo, inicioDaBusca } from "@/lib/semana";
 
@@ -145,6 +147,8 @@ export default async function DesempenhoDoCliente({ params }: { params: Promise<
       <p className="dica-secao semana-intro">
         Como o perfil de {cliente.nome} apareceu e foi usado no Google, de {diaCompleto(de)} a {diaCompleto(ate)}. O Google fecha cada dia com cerca de 3 dias de atraso.
       </p>
+
+      <BaixarResultados slug={cliente.slug} nomeCliente={cliente.nome} meses={mesesDisponiveis(dias)} />
 
       <ResumoDesempenho itens={resumo} contra={contra} rotulo={`Resumo dos últimos ${DIAS_DA_JANELA} dias de ${cliente.nome}`} />
       <p className="dica-secao desempenho-legenda-resumo">
