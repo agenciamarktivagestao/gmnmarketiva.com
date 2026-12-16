@@ -8,6 +8,8 @@ create table public.gbp_conexoes (
   cliente_id       uuid primary key references public.clientes (id) on delete cascade,
   -- Conta Google que autorizou o acesso ao perfil (só para a equipe saber quem conectou)
   conta_google     text not null,
+  -- Conta de negócio que contém o perfil, no formato accounts/123 (necessária para a API de avaliações e postagens)
+  conta_gbp        text not null,
   refresh_token    text not null,
   escopos          text not null default 'https://www.googleapis.com/auth/business.manage',
   conectado_em     timestamptz not null default now(),

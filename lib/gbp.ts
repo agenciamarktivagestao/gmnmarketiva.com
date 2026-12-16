@@ -15,17 +15,22 @@ export const METRICAS_GBP = [
   "CALL_CLICKS",
   "BUSINESS_DIRECTION_REQUESTS",
   "WEBSITE_CLICKS",
+  "BUSINESS_BOOKINGS",
 ] as const;
 
 export type MetricaGbp = (typeof METRICAS_GBP)[number];
 
+// Mesmos campos da tabela `desempenho_diario`, para gravar sem conversão.
 export type DiaGbp = {
   dia: string; // AAAA-MM-DD
-  impressoesBusca: number;
-  impressoesMaps: number;
+  mapsPc: number;
+  mapsCel: number;
+  buscaPc: number;
+  buscaCel: number;
   ligacoes: number;
-  rotas: number;
   cliquesSite: number;
+  rotas: number;
+  reservas: number;
 };
 
 export type ParametrosOAuth = {
@@ -107,11 +112,14 @@ export function extrairDiario(resposta: RespostaMetricas, intervalo: IntervaloDa
     const l = porDia.get(dia)!;
     return {
       dia,
-      impressoesBusca: l.BUSINESS_IMPRESSIONS_MOBILE_SEARCH + l.BUSINESS_IMPRESSIONS_DESKTOP_SEARCH,
-      impressoesMaps: l.BUSINESS_IMPRESSIONS_MOBILE_MAPS + l.BUSINESS_IMPRESSIONS_DESKTOP_MAPS,
+      mapsPc: l.BUSINESS_IMPRESSIONS_DESKTOP_MAPS,
+      mapsCel: l.BUSINESS_IMPRESSIONS_MOBILE_MAPS,
+      buscaPc: l.BUSINESS_IMPRESSIONS_DESKTOP_SEARCH,
+      buscaCel: l.BUSINESS_IMPRESSIONS_MOBILE_SEARCH,
       ligacoes: l.CALL_CLICKS,
-      rotas: l.BUSINESS_DIRECTION_REQUESTS,
       cliquesSite: l.WEBSITE_CLICKS,
+      rotas: l.BUSINESS_DIRECTION_REQUESTS,
+      reservas: l.BUSINESS_BOOKINGS,
     };
   });
 }
@@ -140,4 +148,16 @@ export async function trocarCodigo(
     refreshToken: j.refresh_token ?? null,
     expiraEm: Date.now() + j.expires_in * 1000,
   };
+}
+
+// Janela que a rotina lê: termina três dias antes de hoje (o Google demora para fechar o dia) e cobre `dias` dias.
+// A data de hoje é a de Brasília, igual ao resto do painel.
+export function janelaSincronia(agora: Date, dias = 30): IntervaloDatas {
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora); // AAAA-MM-DD
+  const fim = new Date(`${hoje}T00:00:00Z`);
+  fim.setUTCDate(fim.getUTCDate() - 3);
+  const inicio = new Date(fim);
+  inicio.setUTCDate(inicio.getUTCDate() - (dias - 1));
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return { inicio: iso(inicio), fim: iso(fim) };
 }

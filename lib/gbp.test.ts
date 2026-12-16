@@ -51,14 +51,17 @@ test("extrairDiario soma busca e Maps, e zera os dias sem valor", () => {
   assert.equal(dias.length, 3);
   assert.deepEqual(dias[1], {
     dia: "2026-11-02",
-    impressoesBusca: 14,
-    impressoesMaps: 0,
+    mapsPc: 0,
+    mapsCel: 0,
+    buscaPc: 4,
+    buscaCel: 10,
     ligacoes: 0,
-    rotas: 0,
     cliquesSite: 0,
+    rotas: 0,
+    reservas: 0,
   });
   assert.equal(dias[2].ligacoes, 2);
-  assert.equal(dias[0].impressoesBusca, 0);
+  assert.equal(dias[0].buscaCel, 0);
 });
 
 test("extrairDiario ignora datas fora do intervalo pedido", () => {
@@ -96,4 +99,12 @@ test("trocarCodigo falha com mensagem clara quando o Google recusa", async () =>
     trocarCodigo(falso, { code: "x", clientId: "i", clientSecret: "s", redirectUri: "https://x/cb" }),
     /HTTP 400/,
   );
+});
+
+test("janelaSincronia termina três dias antes de hoje, em Brasília, e cobre 30 dias", async () => {
+  const { janelaSincronia } = await import("./gbp.ts");
+  // 16/12/2026 às 02:00 UTC ainda é 15/12 em Brasília.
+  const j = janelaSincronia(new Date("2026-12-16T02:00:00Z"));
+  assert.equal(j.fim, "2026-12-12");
+  assert.equal(j.inicio, "2026-11-13");
 });
