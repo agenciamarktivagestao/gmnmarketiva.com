@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { BaixarResultados } from "@/components/BaixarResultados";
+import { BotaoImprimir } from "@/components/BotaoImprimir";
 import { BarrasRanking } from "@/components/BarrasRanking";
 import { CartaoDoPainel } from "@/components/CartaoDoPainel";
 import { GraficoDiario } from "@/components/GraficoDiario";
@@ -10,7 +11,17 @@ import { ResumoDesempenho } from "@/components/ResumoDesempenho";
 import type { ItemDoResumo } from "@/components/ResumoDesempenho";
 import { RankingDaPalavra } from "@/components/RankingDaPalavra";
 import { Rosca } from "@/components/Rosca";
-import { listarClientes, listarDesempenho, listarEventosDesde, listarRanking, listarReputacao, listarTermos } from "@/lib/dados";
+import {
+  listarAlertasAvaliacao,
+  listarAvaliacoesPorDia,
+  listarClientes,
+  listarDesempenho,
+  listarEventosDesde,
+  listarRanking,
+  listarReputacao,
+  listarTermos,
+} from "@/lib/dados";
+import { totaisDasAvaliacoes } from "@/lib/saude";
 import {
   DIAS_DA_JANELA,
   aparicoesDoDia,
@@ -61,14 +72,20 @@ export default async function DesempenhoDoCliente({ params }: { params: Promise<
   const cliente = clientes.find((c) => c.slug === slug);
   if (!cliente) notFound();
 
-  const [dias, termos, reputacao, eventos, medicoes] = await Promise.all([
+  const [dias, termos, reputacao, eventos, medicoes, avaliacoesDias, alertas] = await Promise.all([
     listarDesempenho(somarDiasNaData(hoje, -DIAS_NO_GRAFICO), cliente.id),
     listarTermos(cliente.id),
     listarReputacao(somarDiasNaData(hoje, -45)),
     listarEventosDesde(inicioDaBusca(agora, DIAS_NO_GRAFICO)),
     listarRanking(somarDiasNaData(hoje, -DIAS_DO_RANKING_BUSCADOS), cliente.id),
+    // Avaliações: complemento da aba, então se a leitura falhar a aba segue sem o bloco
+    listarAvaliacoesPorDia(somarDiasNaData(hoje, -29), cliente.id).catch(() => []),
+    listarAlertasAvaliacao().catch(() => []),
   ]);
   const palavrasDoRanking = agruparPorPalavra(medicoes);
+  const avaliacoes = totaisDasAvaliacoes(avaliacoesDias);
+  const temAvaliacoes = avaliacoesDias.length > 0;
+  const ruins = alertas.filter((a) => a.cliente_id === cliente.id && a.situacao === "nova").length;
 
   const ate = ultimoDiaComDado(dias);
   if (ate === null) {
@@ -145,6 +162,14 @@ export default async function DesempenhoDoCliente({ params }: { params: Promise<
 
   return (
     <>
+      <div className="exportar-barra no-print">
+        <p className="dica-secao">Exporta esta aba como está: indicadores, curvas, projeção e avaliações. Na janela de impressão, escolha "Salvar como PDF".</p>
+        <BotaoImprimir rotulo="Exportar esta aba" />
+      </div>
+      <p className="so-impressao">
+        Relatório de desempenho de {cliente.nome}, de {diaCompleto(de)} a {diaCompleto(ate)}. Gerado em {diaCompleto(hoje)}.
+      </p>
+
       <p className="dica-secao semana-intro">
         Como o perfil de {cliente.nome} apareceu e foi usado no Google, de {diaCompleto(de)} a {diaCompleto(ate)}. O Google fecha cada dia com cerca de 3 dias de atraso.
       </p>
@@ -167,6 +192,36 @@ export default async function DesempenhoDoCliente({ params }: { params: Promise<
 
       <div className="dash-grade">
         <CartaoDoPainel
+          id="t-avaliacoes"
+          titulo="Avaliações nos últimos 30 dias"
+          colunas={12}
+          dica="Pendentes são as avaliações que ainda não têm resposta do dono. A verificar são as notas baixas que esperam decisão da equipe."
+        >
+          {temAvaliacoes ? (
+            <div className="panorama-kpis">
+              {[
+                { nome: "Recebidas", valor: avaliacoes.recebidas, detalhe: "escritas pelas pessoas" },
+                {
+                  nome: "Respondidas",
+                  valor: avaliacoes.respondidas,
+                  detalhe: avaliacoes.recebidas > 0 ? `${Math.round((100 * avaliacoes.respondidas) / avaliacoes.recebidas)}% das recebidas` : "nenhuma recebida",
+                },
+                { nome: "Pendentes", valor: avaliacoes.pendentes, detalhe: "sem resposta ainda" },
+                { nome: "A verificar", valor: ruins, detalhe: "notas baixas à espera de decisão" },
+              ].map((n) => (
+                <div key={n.nome} className="panorama-kpi">
+                  <p className="panorama-kpi-nome">{n.nome}</p>
+                  <p className="panorama-kpi-valor">{numeroBR(n.valor)}</p>
+                  <p className="panorama-kpi-var">{n.detalhe}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="vazio">Ainda não há avaliações lidas para este perfil nos últimos 30 dias.</p>
+          )}
+        </CartaoDoPainel>
+
+        <CartaoDoPainel
           id="t-diario"
           titulo="Aparições por dia"
           colunas={8}
@@ -180,7 +235,7 @@ export default async function DesempenhoDoCliente({ params }: { params: Promise<
           />
           {marcasNoGrafico.length > 0 && (
             <p className="dash-dica">
-              Os losangos pretos mostram quando agimos no perfil. O Google leva alguns dias para refletir uma mudança, e o marcador mostra quando agimos, não prova que a ação causou a variação.
+              Os losangos mostram quando agimos no perfil. O Google leva alguns dias para refletir uma mudança, e o marcador mostra quando agimos, não prova que a ação causou a variação.
             </p>
           )}
         </CartaoDoPainel>

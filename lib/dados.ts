@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { cache } from "react";
 import { modoDemonstracao } from "./ambiente";
-import { desempenhoDemonstracao, reputacaoDemonstracao, termosDemonstracao } from "./desempenho-demo";
+import { avaliacoesDemonstracao, desempenhoDemonstracao, reputacaoDemonstracao, termosDemonstracao } from "./desempenho-demo";
 import { somarDiasNaData } from "./desempenho";
 import type { ConexaoGbp } from "./conexao-gbp";
 import type { DiaDoCliente, Reputacao, TermoBusca } from "./desempenho";
@@ -297,7 +297,7 @@ export const listarReputacao = cache(async (desdeDia: string): Promise<Reputacao
 // Avaliações recebidas e respondidas em cada dia (a rotina regrava os últimos 30 dias toda noite).
 // Se a leitura falhar, o relatório sai sem esse bloco em vez de derrubar a página inteira.
 export const listarAvaliacoesPorDia = cache(async (desdeDia: string, clienteId?: string): Promise<AvaliacoesDoDia[]> => {
-  if (modoDemonstracao()) return [];
+  if (modoDemonstracao()) return clienteId ? avaliacoesDemonstracao(clienteId, desdeDia, demoUltimoDiaDesempenho()) : [];
   try {
     const sb = await supabaseServidor();
     return await lerEmPaginas<AvaliacoesDoDia>((de, ate) => {

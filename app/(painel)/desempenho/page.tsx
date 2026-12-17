@@ -274,7 +274,7 @@ export default async function Desempenho({ searchParams }: { searchParams: Promi
               />
               {marcas.length > 0 ? (
                 <p className="dash-dica">
-                  Os losangos pretos mostram os dias em que agimos em algum perfil. O Google leva alguns dias para refletir uma mudança: o marcador mostra quando agimos, não prova que a ação causou a
+                  Os losangos mostram os dias em que agimos em algum perfil. O Google leva alguns dias para refletir uma mudança: o marcador mostra quando agimos, não prova que a ação causou a
                   variação.{" "}
                   <Link className="link-secao" href="/semana">
                     Ver o que foi feito

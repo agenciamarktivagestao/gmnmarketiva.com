@@ -4,10 +4,13 @@ import { SeloConferencia } from "./SeloConferencia";
 import { fraseDaVariacao, numeroBR, variacao, diaCurto, type Comparacao, type Totais } from "@/lib/desempenho";
 import { TIPO_EVENTO, dataCurta, hora } from "@/lib/rotulos";
 import type { posicaoDaEmpresa } from "@/lib/concorrencia";
+import type { RetratoDoCliente } from "@/lib/retrato-cliente";
+import { FAIXAS } from "@/lib/saude";
 import type { Cliente, Evento, Pendencia } from "@/lib/tipos";
 
 export type Panorama = {
   cliente: Cliente;
+  conta: RetratoDoCliente;
   numeros: { comparacao: Comparacao; ate: string } | null;
   nota: { nota: number; total: number | null; dia: string } | null;
   feito: { recentes: Evento[]; grupos: { chave: string; nome: string; n: number }[]; conferidos: number; conferiveis: number };
@@ -38,6 +41,8 @@ export function DashboardCliente(p: Panorama) {
 
   return (
     <div className="panorama">
+      <SaudeDaConta conta={p.conta} />
+
       <section className="panorama-bloco panorama-bloco-destaque" aria-labelledby="t-falta">
         <h2 id="t-falta">O que falta</h2>
         {faltaTotal === 0 ? (
@@ -107,6 +112,27 @@ export function DashboardCliente(p: Panorama) {
         ) : (
           <p className="vazio">Ainda não há números do Google para este perfil.</p>
         )}
+        <div className="panorama-avaliacoes">
+          <h3>Avaliações nos últimos 30 dias</h3>
+          {p.conta.avaliacoes ? (
+            <div className="panorama-kpis">
+              <Numero nome="Recebidas" valor={p.conta.avaliacoes.recebidas} detalhe="escritas pelas pessoas" />
+              <Numero
+                nome="Respondidas"
+                valor={p.conta.avaliacoes.respondidas}
+                detalhe={
+                  p.conta.avaliacoes.recebidas > 0
+                    ? `${Math.round((100 * p.conta.avaliacoes.respondidas) / p.conta.avaliacoes.recebidas)}% das recebidas`
+                    : "nenhuma recebida"
+                }
+              />
+              <Numero nome="Pendentes" valor={p.conta.avaliacoes.pendentes} detalhe="sem resposta ainda" href={`${base}/desempenho#t-avaliacoes`} />
+              <Numero nome="A verificar" valor={p.conta.avaliacoesRuins} detalhe="notas baixas à espera de decisão" href="/avaliacoes-ruins" alerta={p.conta.avaliacoesRuins > 0} />
+            </div>
+          ) : (
+            <p className="vazio">Ainda não há avaliações lidas para este perfil. A rotina lê as avaliações a cada noite.</p>
+          )}
+        </div>
         <p className="panorama-atalho">
           <Link className="link-secao" href={`${base}/desempenho`}>
             Ver os números completos
@@ -194,6 +220,57 @@ export function DashboardCliente(p: Panorama) {
         )}
       </section>
     </div>
+  );
+}
+
+// A nota da conta: o número em destaque, a faixa e cada parte com o peso e o que a sustenta
+function SaudeDaConta({ conta }: { conta: RetratoDoCliente }) {
+  const s = conta.saude;
+  return (
+    <section className={`panorama-bloco panorama-saude saude-${s.faixa}`} aria-labelledby="t-saude">
+      <div className="saude-topo">
+        <div>
+          <h2 id="t-saude">Saúde da conta</h2>
+          <p className="panorama-nota">
+            Nota com base em {s.usadas} de {s.partes.length} partes. Cada parte pesa o que está escrito ao lado; uma parte sem dado não entra na conta.
+          </p>
+        </div>
+        <div className="saude-numero" aria-label={s.pontos === null ? "Sem nota ainda" : `Nota ${s.pontos} de 100, ${FAIXAS[s.faixa]}`}>
+          <strong>{s.pontos ?? "–"}</strong>
+          <span>{FAIXAS[s.faixa]}</span>
+        </div>
+      </div>
+      <ul className="saude-partes">
+        {s.partes.map((parte) => (
+          <li key={parte.chave} className={parte.proporcao === null ? "saude-parte-sem" : undefined}>
+            <span className="saude-parte-nome">
+              {parte.nome} <span className="saude-peso">peso {parte.peso}</span>
+            </span>
+            <span className="saude-parte-barra" aria-hidden="true">
+              <span style={{ width: `${Math.round((parte.proporcao ?? 0) * 100)}%` }} />
+            </span>
+            <span className="saude-parte-detalhe">{parte.detalhe}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Numero({ nome, valor, detalhe, href, alerta }: { nome: string; valor: number; detalhe: string; href?: string; alerta?: boolean }) {
+  const conteudo = (
+    <>
+      <p className="panorama-kpi-nome">{nome}</p>
+      <p className="panorama-kpi-valor">{numeroBR(valor)}</p>
+      <p className="panorama-kpi-var">{detalhe}</p>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={`panorama-kpi panorama-kpi-link${alerta ? " panorama-kpi-alerta" : ""}`}>
+      {conteudo}
+    </Link>
+  ) : (
+    <div className={`panorama-kpi${alerta ? " panorama-kpi-alerta" : ""}`}>{conteudo}</div>
   );
 }
 

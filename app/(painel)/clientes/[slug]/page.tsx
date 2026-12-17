@@ -5,14 +5,11 @@ import { estadoConferencia } from "@/lib/conferencia";
 import { contarPorGrupo } from "@/lib/semana";
 import { posicaoDaEmpresa, soConcorrentes } from "@/lib/concorrencia";
 import { estaAberta, ordenarPendencias } from "@/lib/rotulos";
-import {
-  comparar,
-  reputacaoMaisRecente,
-  somarDiasNaData,
-  ultimoDiaComDado,
-} from "@/lib/desempenho";
+import { comparar, reputacaoMaisRecente, somarDiasNaData, ultimoDiaComDado } from "@/lib/desempenho";
+import { montarRetrato } from "@/lib/retrato-cliente";
 import {
   listarAlertasAvaliacao,
+  listarAvaliacoesPorDia,
   listarClientes,
   listarConcorrentes,
   listarDesempenho,
@@ -32,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const DIAS_DO_FEITO = 30;
 
-// Visão geral do cliente: como está, o que foi feito e o que falta.
+// Visão geral do cliente: a nota da conta, o que falta, como está, o que foi feito e a concorrência.
 export default async function PaginaCliente({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const agora = new Date();
@@ -49,14 +46,16 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
   const cliente = clientes.find((c) => c.slug === slug);
   if (!cliente) notFound();
 
-  // Números: as duas últimas semanas completas do Google, para comparar 7 dias com os 7 anteriores
+  // Números: as três últimas semanas do Google, para comparar 7 dias com os 7 anteriores
   const dias = await listarDesempenho(somarDiasNaData(hoje, -21), cliente.id);
   const ate = ultimoDiaComDado(dias);
   const comparacao = ate === null ? null : comparar(dias, ate);
   const rep = reputacaoMaisRecente(reputacao).get(cliente.id);
   const retrato = await listarConcorrentes(cliente.id).catch(() => null);
+  const avaliacoesDias = await listarAvaliacoesPorDia(somarDiasNaData(hoje, -29), cliente.id).catch(() => []);
   const concorrentes = retrato ? soConcorrentes(retrato.lugares.map((l) => ({ lugar_id: l.nome, ...l })), cliente.nome) : [];
   const minha = { nota: rep?.nota ?? null, total: rep?.total_avaliacoes ?? null };
+  const posicao = posicaoDaEmpresa(minha, concorrentes);
 
   const feitos = paraOCliente(eventos.filter((e) => e.cliente_id === cliente.id)).sort((a, b) => b.ocorreu_em.localeCompare(a.ocorreu_em));
   const conferiveis = feitos.filter((e) => estadoConferencia(e) !== null).length;
@@ -64,6 +63,21 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
 
   const abertas = ordenarPendencias(pendencias.filter((p) => p.cliente_id === cliente.id && estaAberta(p)));
   const diagnostico = diagnosticos.get(cliente.id);
+  const ruins = alertas.filter((a) => a.cliente_id === cliente.id && a.situacao === "nova").length;
+  const altas = abertas.filter((p) => p.prioridade === "alta").length;
+
+  const conta = montarRetrato({
+    hoje,
+    dias,
+    avaliacoesDias,
+    campos: diagnostico?.campos,
+    nota: rep && rep.nota !== null ? { nota: rep.nota, total: rep.total_avaliacoes, dia: rep.dia } : null,
+    posicaoNota: posicao.posicao_nota,
+    concorrentes: posicao.total_concorrentes,
+    decisoes: abertas.length,
+    altas,
+    avaliacoesRuins: ruins,
+  });
 
   const panorama: Panorama = {
     cliente,
@@ -75,18 +89,19 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
       conferidos,
       conferiveis,
     },
-    pendencias: { abertas, altas: abertas.filter((p) => p.prioridade === "alta").length },
-    avaliacoesRuins: alertas.filter((a) => a.cliente_id === cliente.id && a.situacao === "nova").length,
+    pendencias: { abertas, altas },
+    avaliacoesRuins: ruins,
     camposFora: Object.values(diagnostico?.campos ?? {}).filter((c) => c.nivel !== "ok").length,
     podeEditar: usuario?.papel === "admin" || usuario?.papel === "editor",
     concorrencia: retrato
       ? {
           dia: retrato.dia,
           minha,
-          posicao: posicaoDaEmpresa(minha, concorrentes),
+          posicao,
           top: [...concorrentes].sort((a, b) => (b.total_avaliacoes ?? 0) - (a.total_avaliacoes ?? 0)).slice(0, 3),
         }
       : null,
+    conta,
   };
 
   return <DashboardCliente {...panorama} />;

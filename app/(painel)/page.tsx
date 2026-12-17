@@ -1,28 +1,35 @@
 import Link from "next/link";
 import { Atencao } from "@/components/Atencao";
-import { separarAlertas } from "@/lib/avaliacoes-ruins";
-import { Fase } from "@/components/Fase";
+import { CartaoCliente } from "@/components/CartaoCliente";
 import { Matriz } from "@/components/Matriz";
+import { separarAlertas } from "@/lib/avaliacoes-ruins";
+import { posicaoDaEmpresa, soConcorrentes } from "@/lib/concorrencia";
 import { situacaoDaConexao, textoDaSituacao } from "@/lib/conexao-gbp";
 import {
   contarNovidadesNaoVistas,
   lerAjustesRotina,
   listarAjustesClientes,
   listarAlertasAvaliacao,
+  listarAvaliacoesPorDia,
   listarClientes,
+  listarConcorrentes,
   listarConexoesGbp,
   listarConteudos,
+  listarDesempenho,
   listarDiagnosticos,
   listarDiretrizes,
   listarEventosDesde,
   listarMidias,
   listarPendencias,
+  listarReputacao,
   listarServicos,
   usuarioAtual,
 } from "@/lib/dados";
-import { CAMPOS, dataCurta, estaAberta } from "@/lib/rotulos";
+import { dataCurta, estaAberta } from "@/lib/rotulos";
 import { HORA_LIMITE_DA_ROTINA, calcularAtencao, nadaPedeAtencao } from "@/lib/alertas";
-import { FUSO, inicioDaBusca, montarSemana, resumirPorCliente } from "@/lib/semana";
+import { FUSO, diaChave, inicioDaBusca, montarSemana } from "@/lib/semana";
+import { reputacaoMaisRecente, somarDiasNaData, type DiaDesempenho, type DiaDoCliente } from "@/lib/desempenho";
+import { montarRetrato } from "@/lib/retrato-cliente";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
@@ -32,6 +39,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const usuario = await usuarioAtual();
   const novidades = usuario ? await contarNovidadesNaoVistas(usuario.email) : 0;
   const agora = new Date();
+  const hoje = diaChave(agora);
   const [clientes, diagnosticos, pendencias, conteudos, midias, servicos, diretrizes, eventosDaSemana] = await Promise.all([
     listarClientes(),
     listarDiagnosticos(),
@@ -51,13 +59,14 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     agora,
   ).novas;
   // Ajustes da rotina (aviso de rotina pausada e clientes pausados): é um complemento, então se a leitura falhar o Painel segue sem eles
-  const [ajustes, ajustesClientes, conexoes] = await Promise.all([
+  const [ajustes, ajustesClientes, conexoes, reputacao, dias30] = await Promise.all([
     lerAjustesRotina().catch(() => null),
     listarAjustesClientes().catch(() => []),
-    // Conexões com o Google: complemento, então se a leitura falhar a linha do cliente só deixa de mostrar a fonte
+    // Conexões com o Google: complemento, então se a leitura falhar o cartão só deixa de mostrar a fonte
     listarConexoesGbp().catch(() => new Map()),
+    listarReputacao(somarDiasNaData(hoje, -45)).catch(() => []),
+    listarDesempenho(somarDiasNaData(hoje, -21)).catch(() => [] as DiaDoCliente[]),
   ]);
-  const porCliente = resumirPorCliente(semana);
   const rotinaPausada = ajustes ? !ajustes.ativa : false;
   const horaEmBrasilia = Number(new Intl.DateTimeFormat("en-GB", { timeZone: FUSO, hour: "2-digit", hourCycle: "h23" }).format(agora));
   const atencao = calcularAtencao({
@@ -114,31 +123,53 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const geraisEsperam = esperam.filter((p) => !p.cliente_id);
   const leitura = [...diagnosticos.values()].map((d) => d.lido_em).sort().at(-1);
 
-  // Uma linha por cliente: quantas decisões esperam e o que falta no perfil, em palavras
-  const linhas = clientes.map((c) => {
-    const campos = CAMPOS.flatMap((x) => {
-      const k = diagnosticos.get(c.id)?.campos?.[x.chave];
-      return k ? [{ nome: x.nome, nivel: k.nivel }] : [];
-    });
-    const minhas = esperam.filter((p) => p.cliente_id === c.id);
-    // A fonte só aparece quando precisa de atenção: conexão ok não polui a linha
-    const situacao = situacaoDaConexao(conexoes.get(c.id) ?? null, agora);
-    const fonte = ["erro", "parada", "nunca_lida"].includes(situacao) ? textoDaSituacao(situacao) : null;
-    return {
-      c,
-      lido: campos.length > 0,
-      falta: campos.filter((x) => x.nivel === "falta").map((x) => x.nome),
-      rever: campos.filter((x) => x.nivel === "rever").map((x) => x.nome),
-      esperam: minhas.length,
-      altas: minhas.filter((p) => p.prioridade === "alta").length,
-      acoes: porCliente[c.id]?.total ?? 0,
-      ruins: avaliacoesRuins.filter((a) => a.cliente_id === c.id).length,
-      fonte,
-    };
+  // Dados do Google por cliente: desempenho dos últimos 21 dias, avaliações dos últimos 30, concorrência e nota
+  const diasDoCliente = new Map<string, DiaDesempenho[]>();
+  dias30.forEach((d) => {
+    const lista = diasDoCliente.get(d.cliente_id) ?? [];
+    lista.push(d);
+    diasDoCliente.set(d.cliente_id, lista);
   });
+  const retratos = await Promise.all(
+    clientes.map(async (c) => {
+      const [avaliacoesDias, retrato] = await Promise.all([
+        listarAvaliacoesPorDia(somarDiasNaData(hoje, -29), c.id).catch(() => []),
+        listarConcorrentes(c.id).catch(() => null),
+      ]);
+      const rep = reputacaoMaisRecente(reputacao).get(c.id);
+      const minha = { nota: rep?.nota ?? null, total: rep?.total_avaliacoes ?? null };
+      const posicao = retrato
+        ? posicaoDaEmpresa(minha, soConcorrentes(retrato.lugares.map((l) => ({ lugar_id: l.nome, ...l })), c.nome))
+        : null;
+      const minhas = esperam.filter((p) => p.cliente_id === c.id);
+      const conexao = situacaoDaConexao(conexoes.get(c.id) ?? null, agora);
+      return {
+        c,
+        fonte: ["erro", "parada", "nunca_lida"].includes(conexao) ? textoDaSituacao(conexao) : null,
+        decisoes: minhas.length,
+        altas: minhas.filter((p) => p.prioridade === "alta").length,
+        ruins: avaliacoesRuins.filter((a) => a.cliente_id === c.id).length,
+        retrato: montarRetrato({
+          hoje,
+          dias: diasDoCliente.get(c.id) ?? [],
+          avaliacoesDias,
+          campos: diagnosticos.get(c.id)?.campos,
+          nota: rep && rep.nota !== null ? { nota: rep.nota, total: rep.total_avaliacoes, dia: rep.dia } : null,
+          posicaoNota: posicao?.posicao_nota ?? null,
+          concorrentes: posicao?.total_concorrentes ?? 0,
+          decisoes: minhas.length,
+          altas: minhas.filter((p) => p.prioridade === "alta").length,
+          avaliacoesRuins: avaliacoesRuins.filter((a) => a.cliente_id === c.id).length,
+        }),
+      };
+    }),
+  );
+  // A conta que mais pede atenção vem primeiro; sem nota, vai para o fim
   const nome = (a: { c: { nome: string } }, b: { c: { nome: string } }) => a.c.nome.localeCompare(b.c.nome, "pt-BR");
-  linhas.sort(porNome ? nome : (a, b) => b.esperam - a.esperam || b.altas - a.altas || b.falta.length - a.falta.length || nome(a, b));
-  const clientesNaOrdem = linhas.map((l) => l.c);
+  const pior = (a: (typeof retratos)[number], b: (typeof retratos)[number]) =>
+    (a.retrato.saude.pontos ?? 101) - (b.retrato.saude.pontos ?? 101) || b.decisoes - a.decisoes || nome(a, b);
+  const cartoes = [...retratos].sort(porNome ? nome : pior);
+  const clientesNaOrdem = cartoes.map((x) => x.c);
   const href = (ordem?: string) => (ordem ? `/?ordem=${ordem}` : "/");
 
   return (
@@ -218,91 +249,38 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           </Link>
         </div>
         <p className="dica-secao">
-          {porNome ? "Em ordem alfabética." : "Primeiro os que têm mais decisões esperando."} Toque num cliente para ver o perfil dele e decidir ali.
+          Cada cartão é uma conta: a nota junta perfil completo, avaliações respondidas, posição entre as empresas próximas, tendência das aparições e o que pede decisão.{" "}
+          {porNome ? "Em ordem alfabética." : "As contas que mais pedem atenção aparecem primeiro."}
           {leitura && ` Leitura de ${dataCurta(`${leitura}T12:00:00Z`)}, com dados dos últimos 30 dias.`}
         </p>
-        <div className="clientes-caixa">
-        <div className="clientes-cabecalho" aria-hidden="true">
-          <span>Cliente</span>
-          <span>Perfil</span>
-          <span>Sinais</span>
-          <span>Decisões</span>
-        </div>
-        <ul className="clientes-lista">
-          {geraisEsperam.length > 0 && (
-            <li>
-              <Link href="/pendencias?quem=voce&cliente=todos" className="cliente-linha">
-                <span className="cliente-nome">Pendências gerais</span>
-                <span className="cliente-falta">Valem para todos os perfis, não para um só.</span>
-                <span className="cliente-conta">
-                  <strong>{geraisEsperam.length}</strong>
-                  <span>{geraisEsperam.length === 1 ? "decisão" : "decisões"}</span>
-                </span>
-              </Link>
-            </li>
-          )}
-          {linhas.map((l) => (
-            <li key={l.c.id}>
-              <Link href={`/clientes/${l.c.slug}`} className="cliente-linha">
-                <span className="cliente-nome">{l.c.nome}</span>
-                <span className="cliente-sinais">
-                  <span>
-                    {plural(l.acoes, "ação", "ações")} nos últimos 7 dias
-                  </span>
-                  {l.ruins > 0 && <span className="cliente-sinal-alerta">{plural(l.ruins, "avaliação ruim sem tratamento", "avaliações ruins sem tratamento")}</span>}
-                  {l.fonte && <span className="cliente-sinal-alerta">{l.fonte}</span>}
-                </span>
-                <span className="cliente-falta">
-                  {!l.lido ? (
-                    "A rotina ainda não leu este perfil."
-                  ) : l.falta.length === 0 && l.rever.length === 0 ? (
-                    "Tudo em ordem."
-                  ) : (
-                    <>
-                      {l.falta.length > 0 && (
-                        <span>
-                          <Fase nivel="falta" /> <strong>Falta:</strong> {l.falta.join(", ")}.
-                        </span>
-                      )}
-                      {l.rever.length > 0 && (
-                        <span>
-                          <Fase nivel="rever" /> <strong>A rever:</strong> {l.rever.join(", ")}.
-                        </span>
-                      )}
-                    </>
-                  )}
-                </span>
-                <span className={`cliente-conta${l.esperam === 0 ? " cliente-conta-zero" : ""}`}>
-                  {l.esperam === 0 ? (
-                    <span>Nada espera</span>
-                  ) : (
-                    <>
-                      <strong>{l.esperam}</strong>
-                      <span>{l.esperam === 1 ? "decisão" : "decisões"}</span>
-                      {l.altas > 0 && <span className="cliente-altas">{l.altas === 1 ? "1 alta" : `${l.altas} altas`}</span>}
-                    </>
-                  )}
-                </span>
-              </Link>
+
+        {geraisEsperam.length > 0 && (
+          <p className="aviso-novidades">
+            <span>
+              {plural(geraisEsperam.length, "decisão geral espera", "decisões gerais esperam")} você. Valem para todos os perfis, não para um só.
+            </span>
+            <Link href="/pendencias?quem=voce&cliente=todos">Ver</Link>
+          </p>
+        )}
+
+        <ul className="cartoes-clientes">
+          {cartoes.map((x) => (
+            <li key={x.c.id}>
+              <CartaoCliente
+                slug={x.c.slug}
+                nome={x.c.nome}
+                categoria={x.c.categoria}
+                cidade={x.c.cidade}
+                retrato={x.retrato}
+                fonte={x.fonte}
+              />
             </li>
           ))}
         </ul>
-        </div>
       </section>
 
       <details className="nova matriz-caixa">
         <summary>Comparar todos os perfis numa tabela</summary>
-        <ul className="legenda" aria-label="Legenda">
-          <li>
-            <Fase nivel="ok" /> Em ordem
-          </li>
-          <li>
-            <Fase nivel="rever" /> A rever
-          </li>
-          <li>
-            <Fase nivel="falta" /> Falta
-          </li>
-        </ul>
         <Matriz clientes={clientesNaOrdem} diagnosticos={diagnosticos} pendencias={pendencias} soProblema={false} ordenarPorAbertas={false} />
       </details>
     </>

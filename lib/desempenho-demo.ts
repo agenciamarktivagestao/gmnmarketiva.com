@@ -82,3 +82,15 @@ export function reputacaoDemonstracao(idDe: (slug: string) => string, dia: strin
   const r = (slug: string, nota: number | null, total: number): Reputacao => ({ cliente_id: idDe(slug), dia, nota, total_avaliacoes: total });
   return [r("clinica-central-norte", 4.9, 811), r("eletro-company", 4.7, 171), r("dra-ana-luiza", 4.8, 17), r("otica-av-rio-de-janeiro", 4.7, 47)];
 }
+
+// Avaliações por dia (recebidas e já respondidas): números fictícios e repetíveis, só para ver a tela sem o banco
+export function avaliacoesDemonstracao(clienteId: string, desdeDia: string, ultimoDia: string): { dia: string; recebidas: number; respondidas: number }[] {
+  const sorteio = sementeDe(`avaliacoes:${clienteId}`);
+  const linhas: { dia: string; recebidas: number; respondidas: number }[] = [];
+  for (let dia = desdeDia; dia <= ultimoDia; dia = somarDiasNaData(dia, 1)) {
+    const recebidas = Math.floor(sorteio() * 3);
+    const respondidas = recebidas === 0 ? 0 : sorteio() < 0.35 ? recebidas - 1 : recebidas;
+    linhas.push({ dia, recebidas, respondidas });
+  }
+  return linhas;
+}
