@@ -38,6 +38,50 @@ export function DashboardCliente(p: Panorama) {
 
   return (
     <div className="panorama">
+      <section className="panorama-bloco panorama-bloco-destaque" aria-labelledby="t-falta">
+        <h2 id="t-falta">O que falta</h2>
+        {faltaTotal === 0 ? (
+          <p className="vazio">Nada pendente para este cliente.</p>
+        ) : (
+          <ul className="panorama-falta">
+            {p.pendencias.abertas.length > 0 && (
+              <li>
+                <strong>{plural(p.pendencias.abertas.length, "pendência aberta", "pendências abertas")}</strong>
+                {p.pendencias.altas > 0 && ` · ${numeroBR(p.pendencias.altas)} de prioridade alta`}
+              </li>
+            )}
+            {p.avaliacoesRuins > 0 && (
+              <li>
+                <Link className="link-secao" href="/avaliacoes-ruins">
+                  {plural(p.avaliacoesRuins, "avaliação ruim sem tratamento", "avaliações ruins sem tratamento")}
+                </Link>
+              </li>
+            )}
+            {p.camposFora > 0 && (
+              <li>
+                <Link className="link-secao" href={`${base}/perfil`}>
+                  {plural(p.camposFora, "campo do perfil a rever", "campos do perfil a rever")}
+                </Link>
+              </li>
+            )}
+          </ul>
+        )}
+        {p.pendencias.abertas.length > 0 && (
+          <ul className="lista-pend">
+            {p.pendencias.abertas.slice(0, 5).map((pd) => (
+              <ItemPendencia key={pd.id} p={pd} podeEditar={p.podeEditar} mostrarCliente={false} />
+            ))}
+          </ul>
+        )}
+        {p.pendencias.abertas.length > 5 && (
+          <p className="panorama-atalho">
+            <Link className="link-secao" href={`${base}/perfil`}>
+              Ver todas as {p.pendencias.abertas.length} pendências no perfil
+            </Link>
+          </p>
+        )}
+      </section>
+
       <section className="panorama-bloco" aria-labelledby="t-como-esta">
         <h2 id="t-como-esta">Como está</h2>
         {atual && antes ? (
@@ -66,6 +110,45 @@ export function DashboardCliente(p: Panorama) {
         <p className="panorama-atalho">
           <Link className="link-secao" href={`${base}/desempenho`}>
             Ver os números completos
+          </Link>
+        </p>
+      </section>
+
+      <section className="panorama-bloco" aria-labelledby="t-feito">
+        <h2 id="t-feito">O que foi feito</h2>
+        {p.feito.recentes.length === 0 ? (
+          <p className="vazio">Nenhuma ação registrada nos últimos 30 dias.</p>
+        ) : (
+          <>
+            <ul className="panorama-grupos" aria-label="Ações por tipo nos últimos 30 dias">
+              {p.feito.grupos.map((g) => (
+                <li key={g.chave}>
+                  <span className="panorama-grupo-n">{numeroBR(g.n)}</span> {g.nome.toLowerCase()}
+                </li>
+              ))}
+            </ul>
+            {p.feito.conferiveis > 0 && (
+              <p className="panorama-nota">
+                {p.feito.conferidos} de {p.feito.conferiveis} ações já foram relidas no Google.
+              </p>
+            )}
+            <ul className="eventos panorama-eventos">
+              {p.feito.recentes.map((e) => (
+                <li key={e.id}>
+                  <p className="evento-quando">
+                    {dataCurta(e.ocorreu_em)} {hora(e.ocorreu_em)}
+                  </p>
+                  <p>
+                    <span className="etiqueta">{TIPO_EVENTO[e.tipo] ?? e.tipo}</span> <SeloConferencia e={e} /> {e.resumo}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className="panorama-atalho">
+          <Link className="link-secao" href={`${base}/semana`}>
+            Ver as ações dos últimos 7 dias
           </Link>
         </p>
       </section>
@@ -108,89 +191,6 @@ export function DashboardCliente(p: Panorama) {
           </>
         ) : (
           <p className="vazio">Ainda sem análise da concorrência. A rotina olha as empresas próximas toda segunda-feira.</p>
-        )}
-      </section>
-
-      <section className="panorama-bloco" aria-labelledby="t-feito">
-        <h2 id="t-feito">O que foi feito</h2>
-        {p.feito.recentes.length === 0 ? (
-          <p className="vazio">Nenhuma ação registrada nos últimos 30 dias.</p>
-        ) : (
-          <>
-            <ul className="panorama-grupos" aria-label="Ações por tipo nos últimos 30 dias">
-              {p.feito.grupos.map((g) => (
-                <li key={g.chave}>
-                  <span className="panorama-grupo-n">{numeroBR(g.n)}</span> {g.nome.toLowerCase()}
-                </li>
-              ))}
-            </ul>
-            {p.feito.conferiveis > 0 && (
-              <p className="panorama-nota">
-                {p.feito.conferidos} de {p.feito.conferiveis} ações já foram relidas no Google.
-              </p>
-            )}
-            <ul className="eventos panorama-eventos">
-              {p.feito.recentes.map((e) => (
-                <li key={e.id}>
-                  <p className="evento-quando">
-                    {dataCurta(e.ocorreu_em)} {hora(e.ocorreu_em)}
-                  </p>
-                  <p>
-                    <span className="etiqueta">{TIPO_EVENTO[e.tipo] ?? e.tipo}</span> <SeloConferencia e={e} /> {e.resumo}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <p className="panorama-atalho">
-          <Link className="link-secao" href={`${base}/semana`}>
-            Ver as ações dos últimos 7 dias
-          </Link>
-        </p>
-      </section>
-
-      <section className="panorama-bloco" aria-labelledby="t-falta">
-        <h2 id="t-falta">O que falta</h2>
-        {faltaTotal === 0 ? (
-          <p className="vazio">Nada pendente para este cliente.</p>
-        ) : (
-          <ul className="panorama-falta">
-            {p.pendencias.abertas.length > 0 && (
-              <li>
-                <strong>{plural(p.pendencias.abertas.length, "pendência aberta", "pendências abertas")}</strong>
-                {p.pendencias.altas > 0 && ` · ${numeroBR(p.pendencias.altas)} de prioridade alta`}
-              </li>
-            )}
-            {p.avaliacoesRuins > 0 && (
-              <li>
-                <Link className="link-secao" href="/avaliacoes-ruins">
-                  {plural(p.avaliacoesRuins, "avaliação ruim sem tratamento", "avaliações ruins sem tratamento")}
-                </Link>
-              </li>
-            )}
-            {p.camposFora > 0 && (
-              <li>
-                <Link className="link-secao" href={`${base}/perfil`}>
-                  {plural(p.camposFora, "campo do perfil a rever", "campos do perfil a rever")}
-                </Link>
-              </li>
-            )}
-          </ul>
-        )}
-        {p.pendencias.abertas.length > 0 && (
-          <ul className="lista-pend">
-            {p.pendencias.abertas.slice(0, 5).map((pd) => (
-              <ItemPendencia key={pd.id} p={pd} podeEditar={p.podeEditar} mostrarCliente={false} />
-            ))}
-          </ul>
-        )}
-        {p.pendencias.abertas.length > 5 && (
-          <p className="panorama-atalho">
-            <Link className="link-secao" href={`${base}/perfil`}>
-              Ver todas as {p.pendencias.abertas.length} pendências no perfil
-            </Link>
-          </p>
         )}
       </section>
     </div>

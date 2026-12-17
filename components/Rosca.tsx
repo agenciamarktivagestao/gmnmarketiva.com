@@ -1,6 +1,6 @@
 import { numeroBR } from "@/lib/desempenho";
 
-const CORES = ["var(--azul)", "var(--preto)", "var(--azul-vivo)", "var(--linha-forte)"];
+const CORES = ["var(--azul)", "var(--tinta-suave)", "var(--azul-vivo)", "var(--linha-forte)"];
 const RAIO = 44;
 const ESPESSURA = 18;
 const CIRCUNFERENCIA = 2 * Math.PI * RAIO;

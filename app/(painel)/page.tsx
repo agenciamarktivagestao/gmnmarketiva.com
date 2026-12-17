@@ -189,19 +189,25 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       )}
 
       {resumoVisivel.length > 0 && (
-        <p className="tambem-esperam">
-          <span>Também esperam você:</span>
+        <section className="faixa-numeros" aria-label="Também esperam você">
           {resumoVisivel.map((r) => {
-            const texto = `${r.n} ${r.n === 1 ? r.um : r.varios}`;
+            const conteudo = (
+              <>
+                <strong>{r.n}</strong>
+                <span>{r.n === 1 ? r.um : r.varios}</span>
+              </>
+            );
             return r.href ? (
-              <Link key={r.um} href={r.href}>
-                {texto}
+              <Link key={r.um} href={r.href} className="faixa-numero">
+                {conteudo}
               </Link>
             ) : (
-              <span key={r.um}>{texto}</span>
+              <div key={r.um} className="faixa-numero">
+                {conteudo}
+              </div>
             );
           })}
-        </p>
+        </section>
       )}
 
       <section aria-labelledby="t-clientes">
@@ -215,6 +221,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           {porNome ? "Em ordem alfabética." : "Primeiro os que têm mais decisões esperando."} Toque num cliente para ver o perfil dele e decidir ali.
           {leitura && ` Leitura de ${dataCurta(`${leitura}T12:00:00Z`)}, com dados dos últimos 30 dias.`}
         </p>
+        <div className="clientes-caixa">
+        <div className="clientes-cabecalho" aria-hidden="true">
+          <span>Cliente</span>
+          <span>Perfil</span>
+          <span>Sinais</span>
+          <span>Decisões</span>
+        </div>
         <ul className="clientes-lista">
           {geraisEsperam.length > 0 && (
             <li>
@@ -274,6 +287,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             </li>
           ))}
         </ul>
+        </div>
       </section>
 
       <details className="nova matriz-caixa">
