@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fotoDoPerfil, iniciais } from "./identidade.ts";
+import { fotoDoPerfil, iniciais, midiaDaCategoria } from "./identidade.ts";
 import type { Midia } from "./tipos.ts";
 
 const BASE: Midia = {
@@ -42,4 +42,14 @@ test("fotoDoPerfil pega a foto de perfil mais recente, sem cancelada nem outras 
 test("fotoDoPerfil devolve null sem foto de perfil", () => {
   assert.equal(fotoDoPerfil([midia({ categoria: "ADDITIONAL" })], "c1"), null);
   assert.equal(fotoDoPerfil([], "c1"), null);
+});
+
+test("midiaDaCategoria separa capa e foto de perfil", () => {
+  const midias = [
+    midia({ id: "capa", url: "https://x/capa.jpg", categoria: "COVER" }),
+    midia({ id: "perfil", url: "https://x/perfil.jpg", categoria: "PROFILE" }),
+  ];
+  assert.equal(midiaDaCategoria(midias, "c1", "COVER"), "https://x/capa.jpg");
+  assert.equal(midiaDaCategoria(midias, "c1", "PROFILE"), "https://x/perfil.jpg");
+  assert.equal(midiaDaCategoria(midias, "c2", "COVER"), null);
 });

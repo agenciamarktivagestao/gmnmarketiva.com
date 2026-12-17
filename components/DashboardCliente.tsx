@@ -6,6 +6,7 @@ import { TIPO_EVENTO, dataCurta, hora } from "@/lib/rotulos";
 import type { posicaoDaEmpresa } from "@/lib/concorrencia";
 import type { RetratoDoCliente } from "@/lib/retrato-cliente";
 import { FAIXAS } from "@/lib/saude";
+import { CartaoGoogle } from "./CartaoGoogle";
 import type { Cliente, Evento, Pendencia } from "@/lib/tipos";
 
 export type Panorama = {
@@ -17,6 +18,7 @@ export type Panorama = {
   pendencias: { abertas: Pendencia[]; altas: number };
   avaliacoesRuins: number;
   camposFora: number;
+  previa: { capa: string | null; foto: string | null };
   podeEditar: boolean;
   concorrencia: {
     dia: string;
@@ -39,9 +41,27 @@ export function DashboardCliente(p: Panorama) {
   const atual: Totais | null = p.numeros?.comparacao.atual.totais ?? null;
   const antes: Totais | null = p.numeros?.comparacao.anterior.totais ?? null;
   const pendencias = p.pendencias.abertas;
+  const totalAcoes = p.feito.grupos.reduce((soma, g) => soma + g.n, 0);
+  const conferidasDetalhe =
+    p.feito.conferiveis > 0
+      ? `de ${numeroBR(p.feito.conferiveis)} (${Math.round((100 * p.feito.conferidos) / p.feito.conferiveis)}%)`
+      : "nada para conferir ainda";
+  const altasDetalhe = p.pendencias.altas > 0 ? `${numeroBR(p.pendencias.altas)} de prioridade alta` : "nenhuma de prioridade alta";
 
   return (
     <div className="panorama">
+      <section className="panorama-topo" aria-labelledby="t-trabalho">
+        <CartaoGoogle cliente={p.cliente} capa={p.previa.capa} foto={p.previa.foto} nota={p.nota} />
+        <div className="panorama-trabalho">
+          <h2 id="t-trabalho">Nosso trabalho nesta conta</h2>
+          <p className="panorama-nota">Últimos 30 dias: o que fizemos e o que ainda pede decisão.</p>
+          <div className="panorama-trabalho-numeros">
+            <Numero nome="Ações nossas" valor={totalAcoes} detalhe="nos últimos 30 dias" />
+            <Numero nome="Conferidas no Google" valor={p.feito.conferidos} detalhe={conferidasDetalhe} />
+            <Numero nome="Pendências abertas" valor={pendencias.length} detalhe={altasDetalhe} href="#t-falta" alerta={p.pendencias.altas > 0} />
+          </div>
+        </div>
+      </section>
       <SaudeDaConta conta={p.conta} />
 
       <section className="panorama-bloco" aria-labelledby="t-falta">
@@ -50,10 +70,6 @@ export function DashboardCliente(p: Panorama) {
           <p className="vazio">Nenhuma pendência aberta para este cliente.</p>
         ) : (
           <>
-            <p className="panorama-nota">
-              <strong>{plural(pendencias.length, "pendência aberta", "pendências abertas")}</strong>
-              {p.pendencias.altas > 0 && ` · ${numeroBR(p.pendencias.altas)} de prioridade alta`}
-            </p>
             <ul className="lista-pend">
               {pendencias.slice(0, 5).map((pd) => (
                 <ItemPendencia key={pd.id} p={pd} podeEditar={p.podeEditar} mostrarCliente={false} />
@@ -142,11 +158,6 @@ export function DashboardCliente(p: Panorama) {
                 </li>
               ))}
             </ul>
-            {p.feito.conferiveis > 0 && (
-              <p className="panorama-nota">
-                {p.feito.conferidos} de {p.feito.conferiveis} ações já foram relidas no Google.
-              </p>
-            )}
             <ul className="eventos panorama-eventos">
               {p.feito.recentes.map((e) => (
                 <li key={e.id}>

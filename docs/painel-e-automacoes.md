@@ -39,8 +39,8 @@ Cada cartão mostra a foto do perfil (a mídia de categoria PROFILE mais recente
 Regras de resposta por estrelas:
 
 - **1 e 2 estrelas:** o sistema prepara um rascunho e a resposta só vai ao ar depois de aprovada pela equipe (status `aprovado`). É a regra que vale hoje.
-- **3 estrelas:** a definir (pergunta aberta na seção 9).
-- **4 e 5 estrelas:** resposta automática, diariamente, entre 01:30 e 03:30 (horário de Brasília). A equipe confirmou que essa resposta pode ir ao ar sem aprovação prévia, desde que haja limite durante a janela. O limite ainda será definido (seção 9).
+- **3 estrelas:** aprovação da equipe antes de publicar, como 1 e 2 estrelas. Decidido em 17/12/2026.
+- **4 e 5 estrelas:** resposta automática, diariamente, entre 01:30 e 03:30 (horário de Brasília). A equipe confirmou que essa resposta pode ir ao ar sem aprovação prévia, com limite: no máximo 5 respostas por cliente e 50 no total da noite, e a rotina para às 03:30, mesmo que sobre fila. Decidido em 17/12/2026.
 
 As respostas seguem o tom e as diretrizes do cliente (tabela `diretrizes`). Toda resposta publicada fica registrada no histórico. Avaliações ruins sem tratamento aparecem na área "A verificar" e no cartão do cliente.
 
@@ -75,8 +75,8 @@ As respostas seguem o tom e as diretrizes do cliente (tabela `diretrizes`). Toda
 
 ## 9. Perguntas em aberto
 
-1. Avaliação de 3 estrelas: aprova antes de publicar ou responde sozinho?
-2. Respostas automáticas para 4 e 5 estrelas: podem ir ao ar sem aprovação prévia, com limite. Limite em aberto: por cliente, no total da noite, ou os dois. Proposta: 5 por cliente e 50 no total, parando às 03:30.
+1. Resolvido: 3 estrelas com aprovação da equipe.
+2. Resolvido: 4 e 5 estrelas automáticos, com 5 por cliente e 50 no total, parando às 03:30.
 3. Foto do perfil: espelhar a que está no Google ou a que foi enviada do Drive? Hoje vale a mídia PROFILE mais recente.
 4. Paleta e tipografia da versão atual: validar com a equipe.
 

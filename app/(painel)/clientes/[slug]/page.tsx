@@ -7,6 +7,7 @@ import { posicaoDaEmpresa, soConcorrentes } from "@/lib/concorrencia";
 import { estaAberta, ordenarPendencias } from "@/lib/rotulos";
 import { comparar, reputacaoMaisRecente, somarDiasNaData, ultimoDiaComDado } from "@/lib/desempenho";
 import { montarRetrato } from "@/lib/retrato-cliente";
+import { midiaDaCategoria } from "@/lib/identidade";
 import {
   listarAlertasAvaliacao,
   listarAvaliacoesPorDia,
@@ -15,6 +16,7 @@ import {
   listarDesempenho,
   listarDiagnosticos,
   listarEventosDesde,
+  listarMidias,
   listarPendencias,
   listarReputacao,
   usuarioAtual,
@@ -34,7 +36,7 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
   const { slug } = await params;
   const agora = new Date();
   const hoje = diaChave(agora);
-  const [usuario, clientes, pendencias, diagnosticos, eventos, alertas, reputacao] = await Promise.all([
+  const [usuario, clientes, pendencias, diagnosticos, eventos, alertas, reputacao, midias] = await Promise.all([
     usuarioAtual(),
     listarClientes(),
     listarPendencias(),
@@ -42,6 +44,7 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
     listarEventosDesde(inicioDaBusca(agora, DIAS_DO_FEITO)),
     listarAlertasAvaliacao(),
     listarReputacao(somarDiasNaData(hoje, -45)),
+    listarMidias(),
   ]);
   const cliente = clientes.find((c) => c.slug === slug);
   if (!cliente) notFound();
@@ -102,6 +105,7 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
         }
       : null,
     conta,
+    previa: { capa: midiaDaCategoria(midias, cliente.id, "COVER"), foto: midiaDaCategoria(midias, cliente.id, "PROFILE") },
   };
 
   return <DashboardCliente {...panorama} />;

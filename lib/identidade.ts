@@ -10,10 +10,15 @@ export function iniciais(nome: string): string {
   return letras || "?";
 }
 
-// A foto de perfil do cliente: a mídia da categoria PROFILE mais recente que não foi cancelada.
-export function fotoDoPerfil(midias: Midia[], clienteId: string): string | null {
-  const fotos = midias
-    .filter((m) => m.cliente_id === clienteId && m.categoria === "PROFILE" && m.status !== "cancelada")
+// A mídia mais recente de uma categoria do cliente (capa, foto de perfil...), sem as canceladas.
+export function midiaDaCategoria(midias: Midia[], clienteId: string, categoria: Midia["categoria"]): string | null {
+  const achadas = midias
+    .filter((m) => m.cliente_id === clienteId && m.categoria === categoria && m.status !== "cancelada")
     .sort((a, b) => (b.enviada_em ?? b.criado_em).localeCompare(a.enviada_em ?? a.criado_em));
-  return fotos[0]?.url ?? null;
+  return achadas[0]?.url ?? null;
+}
+
+// A foto de perfil do cliente: a mídia da categoria PROFILE mais recente.
+export function fotoDoPerfil(midias: Midia[], clienteId: string): string | null {
+  return midiaDaCategoria(midias, clienteId, "PROFILE");
 }
