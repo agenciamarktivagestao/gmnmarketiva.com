@@ -17,6 +17,7 @@ import {
   comparar,
   contarAcoes,
   diaCompleto,
+  diasEntre,
   diaCurto,
   diaPorExtenso,
   marcasDasAcoes,
@@ -146,6 +147,12 @@ export default async function DesempenhoDoCliente({ params }: { params: Promise<
     <>
       <p className="dica-secao semana-intro">
         Como o perfil de {cliente.nome} apareceu e foi usado no Google, de {diaCompleto(de)} a {diaCompleto(ate)}. O Google fecha cada dia com cerca de 3 dias de atraso.
+      </p>
+
+      <p className={`dica-secao desempenho-frescor${diasEntre(ate, hoje) > 4 ? " desempenho-frescor-antigo" : ""}`}>
+        Último dia com número do Google: {diaCompleto(ate)}
+        {diasEntre(ate, hoje) > 0 ? `, ${plural(diasEntre(ate, hoje), "dia", "dias")} atrás` : ", ontem ou hoje"}.
+        {diasEntre(ate, hoje) > 4 && " Passou do prazo normal do Google: confira a fonte dos números no topo da página."}
       </p>
 
       <BaixarResultados slug={cliente.slug} nomeCliente={cliente.nome} meses={mesesDisponiveis(dias)} />

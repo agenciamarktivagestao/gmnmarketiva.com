@@ -4,6 +4,7 @@ import { cache } from "react";
 import { modoDemonstracao } from "./ambiente";
 import { desempenhoDemonstracao, reputacaoDemonstracao, termosDemonstracao } from "./desempenho-demo";
 import { somarDiasNaData } from "./desempenho";
+import type { ConexaoGbp } from "./conexao-gbp";
 import type { DiaDoCliente, Reputacao, TermoBusca } from "./desempenho";
 import { eventosDemonstracao } from "./historico-demo";
 import { kindDemonstracao } from "./kinds";
@@ -125,6 +126,19 @@ export const listarClientes = cache(async (): Promise<Cliente[]> => {
   if (error) throw new Error(error.message);
   return data ?? [];
 });
+
+// Situação da conexão com o Google de um perfil (null = sem conexão cadastrada)
+export async function lerConexaoGbp(clienteId: string): Promise<ConexaoGbp | null> {
+  if (modoDemonstracao()) return null;
+  const sb = await supabaseServidor();
+  const { data, error } = await sb
+    .from("gbp_conexoes")
+    .select("conectado_em,ultima_leitura,ultimo_erro")
+    .eq("cliente_id", clienteId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as ConexaoGbp | null) ?? null;
+}
 
 // Último diagnóstico de cada cliente
 export async function listarDiagnosticos(): Promise<Map<string, Diagnostico>> {
