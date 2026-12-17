@@ -65,15 +65,14 @@ Em **Authentication**:
 1. **URL Configuration > Site URL**: o endereço do site na Vercel. Em **Redirect URLs**, inclua `https://SEU-SITE.vercel.app/auth/confirm`.
 2. O padrão exige confirmar o e-mail, e o envio embutido do Supabase tem limite baixo de mensagens por hora. Para uma equipe pequena, o mais simples é desligar **Providers > Email > Confirm email** e deixar a lista `equipe` como controle de acesso.
 
-## Conexão direta com o Google (em teste)
+## Google Business Profile pelo Composio (em teste)
 
-Substitui o Windsor aos poucos. Precisa da aprovação de acesso às APIs do Google Business Profile e de um cliente OAuth no Google Cloud.
+As leituras de métricas passam pelo Composio, que mantém a conexão com a conta Google de cada cliente. O painel não guarda token do Google.
 
-- `GET /gbp/conectar?cliente=ID`: leva a equipe para autorizar a conta do Google que opera o perfil. Só funciona com login.
-- `GET /gbp/callback`: recebe o retorno, guarda o refresh token em `gbp_conexoes` (só administradores leem) e descobre a conta de negócio. Se a conta tiver mais de uma empresa, a conexão não é gravada.
-- `POST /gbp/sincronizar` com `{ "cliente": "ID" }`: lê os últimos 30 dias de métricas e grava em `desempenho_diario`. Só administradores.
-
-A leitura automática noturna ainda não existe: ela precisa de uma chave com permissão para gravar fora do login da equipe, e isso é uma decisão a tomar.
+- Variável necessária na Vercel: `COMPOSIO_API_KEY`.
+- Cada perfil precisa de uma conexão no Composio. O ID dela fica em `gbp_conexoes.composio_conexao_id`.
+- `POST /gbp/sincronizar` com `{ "cliente": "ID" }`: lê os últimos 30 dias (terminando 3 dias antes de hoje, pelo atraso do Google) e grava em `desempenho_diario`.
+- A leitura automática noturna ainda não existe: precisa de uma decisão sobre a chave de serviço do Supabase.
 
 ## Publicar na Vercel
 
