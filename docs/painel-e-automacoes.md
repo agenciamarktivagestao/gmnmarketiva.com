@@ -40,7 +40,7 @@ Regras de resposta por estrelas:
 
 - **1 e 2 estrelas:** o sistema prepara um rascunho e a resposta só vai ao ar depois de aprovada pela equipe (status `aprovado`). É a regra que vale hoje.
 - **3 estrelas:** a definir (pergunta aberta na seção 9).
-- **4 e 5 estrelas:** resposta automática, diariamente, entre 01:30 e 03:30 (horário de Brasília). Este é um pedido novo e precisa de confirmação, porque contraria a regra atual de só publicar o que a equipe aprovou.
+- **4 e 5 estrelas:** resposta automática, diariamente, entre 01:30 e 03:30 (horário de Brasília). A equipe confirmou que essa resposta pode ir ao ar sem aprovação prévia, desde que haja limite durante a janela. O limite ainda será definido (seção 9).
 
 As respostas seguem o tom e as diretrizes do cliente (tabela `diretrizes`). Toda resposta publicada fica registrada no histórico. Avaliações ruins sem tratamento aparecem na área "A verificar" e no cartão do cliente.
 
@@ -76,7 +76,7 @@ As respostas seguem o tom e as diretrizes do cliente (tabela `diretrizes`). Toda
 ## 9. Perguntas em aberto
 
 1. Avaliação de 3 estrelas: aprova antes de publicar ou responde sozinho?
-2. Respostas automáticas para 4 e 5 estrelas: confirmar que podem ir ao ar sem aprovação prévia. Hoje só vai o que a equipe aprovou.
+2. Respostas automáticas para 4 e 5 estrelas: podem ir ao ar sem aprovação prévia, com limite. Limite em aberto: por cliente, no total da noite, ou os dois. Proposta: 5 por cliente e 50 no total, parando às 03:30.
 3. Foto do perfil: espelhar a que está no Google ou a que foi enviada do Drive? Hoje vale a mídia PROFILE mais recente.
 4. Paleta e tipografia da versão atual: validar com a equipe.
 
@@ -84,6 +84,6 @@ As respostas seguem o tom e as diretrizes do cliente (tabela `diretrizes`). Toda
 
 - **Fase 1 (feita nesta versão):** nota da conta, cartões com foto ou iniciais, dashboard sem repetições, exportação da aba de desempenho.
 - **Fase 2:** fila de avaliações por estrelas, com rascunho e aprovação. Publicação só depois de confirmação.
-- **Fase 3:** rotina noturna das 4 e 5 estrelas, depois de confirmada a pergunta 2. Validação das fotos do Drive com a equipe.
+- **Fase 3:** rotina noturna das 4 e 5 estrelas, depois de definido o limite (pergunta 2). Validação das fotos do Drive com a equipe.
 - **Fase 4:** sugestões de serviços e produtos a partir da concorrência, sempre com aprovação.
 - **Fase 5:** relatório da carteira (visão macro) junto com o PDF de cada cliente (visão micro).
