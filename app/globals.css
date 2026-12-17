@@ -22,6 +22,7 @@
   --erro: #ff6b6b;
   --erro-fundo: #2b1619;
   --alerta: #f5b84b;
+  --bom: #5fd3a8;
   --raio: 8px;
   --largura: 1280px;
 }
@@ -95,9 +96,9 @@ a:hover {
 h1 {
   font-size: clamp(1.9rem, 1.1rem + 2.6vw, 2.9rem);
   font-weight: 720;
-  font-stretch: 82%;
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  font-stretch: 100%;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
   max-width: 24ch;
 }
 h2 {
@@ -114,7 +115,7 @@ h3 {
 .marca {
   font-size: 1.25rem;
   font-weight: 800;
-  font-stretch: 78%;
+  font-stretch: 100%;
   letter-spacing: -0.01em;
   line-height: 1;
 }
@@ -979,7 +980,7 @@ label {
 .perfil-numeros dd {
   font-size: 1.5rem;
   font-weight: 700;
-  font-stretch: 85%;
+  font-stretch: 100%;
   line-height: 1.1;
 }
 .perfil-lido {
@@ -1371,7 +1372,7 @@ a.faixa-numero:hover {
 .faixa-numero strong {
   font-size: 2rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1;
   color: var(--tinta);
 }
@@ -1482,7 +1483,7 @@ a.faixa-numero:hover {
   text-align: right;
   font-size: 1.65rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1;
   color: var(--tinta);
 }
@@ -2806,7 +2807,7 @@ input[type="radio"] {
   margin: 0;
   font-size: 2.1rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1;
   color: var(--tinta);
 }
@@ -2985,7 +2986,7 @@ input[type="radio"] {
 .semana-cliente-conta strong {
   font-size: 1.35rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1;
   color: var(--tinta);
 }
@@ -3200,7 +3201,7 @@ input[type="radio"] {
 .relatorio-tipos strong {
   font-size: 1.35rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
 }
 .relatorio-bloco .faixa li {
   -webkit-print-color-adjust: exact;
@@ -3252,7 +3253,7 @@ input[type="radio"] {
   margin: 0.15rem 0 0;
   font-size: 1.9rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1.1;
 }
 .relatorio-numeros > div {
@@ -3758,7 +3759,7 @@ input[type="radio"] {
 .desempenho-resumo-valor {
   font-size: 2.5rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1;
   letter-spacing: -0.01em;
 }
@@ -3911,7 +3912,7 @@ input[type="radio"] {
 .desempenho-numero strong {
   font-size: 1.35rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1;
   color: var(--tinta);
 }
@@ -4994,7 +4995,7 @@ input[type="radio"] {
   margin: 0.15rem 0;
   font-size: 2rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1.05;
   color: var(--tinta);
 }
@@ -5107,7 +5108,7 @@ input[type="radio"] {
   transform: translateY(-1px);
 }
 .cartao-em_dia {
-  --cor: var(--azul);
+  --cor: var(--bom);
 }
 .cartao-atencao {
   --cor: var(--alerta);
@@ -5145,7 +5146,7 @@ input[type="radio"] {
 .cartao-nota strong {
   font-size: 2rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1;
   color: var(--cor);
 }
@@ -5209,13 +5210,44 @@ input[type="radio"] {
   }
 }
 
+/* ---------- Identidade do cliente no cartão: foto do perfil ou iniciais ---------- */
+.cartao-id {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.cartao-foto {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--linha);
+  object-fit: cover;
+  background: var(--suave);
+}
+.cartao-iniciais {
+  display: grid;
+  place-items: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--cor);
+}
+.panorama-subtitulo {
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--tinta-suave);
+}
+
 /* ---------- Saúde da conta (topo do cliente) ---------- */
 .panorama-saude {
   grid-column: 1 / -1;
   border-left: 4px solid var(--cor-saude, var(--azul));
 }
 .saude-em_dia {
-  --cor-saude: var(--azul);
+  --cor-saude: var(--bom);
 }
 .saude-atencao {
   --cor-saude: var(--alerta);
@@ -5241,7 +5273,7 @@ input[type="radio"] {
 .saude-numero strong {
   font-size: 3rem;
   font-weight: 700;
-  font-stretch: 82%;
+  font-stretch: 100%;
   line-height: 1;
   color: var(--cor-saude, var(--tinta));
 }

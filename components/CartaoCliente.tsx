@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { FAIXAS, type ChaveParte } from "@/lib/saude";
 import { fraseDaVariacao, numeroBR } from "@/lib/desempenho";
+import { iniciais } from "@/lib/identidade";
 import type { RetratoDoCliente } from "@/lib/retrato-cliente";
 
-// Um cartão por cliente: a nota da conta no topo e, embaixo, o que sustenta a nota e o que ainda espera decisão.
+// Um cartão por cliente: a foto do perfil, a nota da conta e o que sustenta a nota.
 export function CartaoCliente({
   slug,
   nome,
@@ -11,6 +12,7 @@ export function CartaoCliente({
   cidade,
   retrato,
   fonte,
+  foto,
 }: {
   slug: string;
   nome: string;
@@ -18,6 +20,7 @@ export function CartaoCliente({
   cidade: string | null;
   retrato: RetratoDoCliente;
   fonte: string | null;
+  foto: string | null;
 }) {
   const s = retrato.saude;
   const parte = (chave: ChaveParte) => s.partes.find((p) => p.chave === chave)?.detalhe ?? "";
@@ -38,9 +41,18 @@ export function CartaoCliente({
   return (
     <Link href={`/clientes/${slug}`} className={`cartao-cliente cartao-${s.faixa}`}>
       <span className="cartao-cabeca">
-        <span className="cartao-titulo">
-          <span className="cartao-nome">{nome}</span>
-          <span className="cartao-sub">{[categoria, cidade].filter(Boolean).join(" · ")}</span>
+        <span className="cartao-id">
+          {foto ? (
+            <img src={foto} alt="" className="cartao-foto" loading="lazy" />
+          ) : (
+            <span className="cartao-foto cartao-iniciais" aria-hidden="true">
+              {iniciais(nome)}
+            </span>
+          )}
+          <span className="cartao-titulo">
+            <span className="cartao-nome">{nome}</span>
+            <span className="cartao-sub">{[categoria, cidade].filter(Boolean).join(" · ")}</span>
+          </span>
         </span>
         <span className="cartao-nota">
           <strong>{s.pontos ?? "–"}</strong>

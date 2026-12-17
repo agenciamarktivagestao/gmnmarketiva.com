@@ -25,6 +25,7 @@ import {
   listarServicos,
   usuarioAtual,
 } from "@/lib/dados";
+import { fotoDoPerfil } from "@/lib/identidade";
 import { dataCurta, estaAberta } from "@/lib/rotulos";
 import { HORA_LIMITE_DA_ROTINA, calcularAtencao, nadaPedeAtencao } from "@/lib/alertas";
 import { FUSO, diaChave, inicioDaBusca, montarSemana } from "@/lib/semana";
@@ -273,6 +274,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                 cidade={x.c.cidade}
                 retrato={x.retrato}
                 fonte={x.fonte}
+                foto={fotoDoPerfil(midias, x.c.id)}
               />
             </li>
           ))}
