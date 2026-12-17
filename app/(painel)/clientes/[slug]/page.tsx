@@ -8,6 +8,7 @@ import { estaAberta, ordenarPendencias } from "@/lib/rotulos";
 import { comparar, reputacaoMaisRecente, somarDiasNaData, ultimoDiaComDado } from "@/lib/desempenho";
 import { montarRetrato } from "@/lib/retrato-cliente";
 import { midiaDaCategoria } from "@/lib/identidade";
+import { serieDeAparicoes } from "@/lib/grafico-aparicoes";
 import {
   listarAlertasAvaliacao,
   listarAvaliacoesPorDia,
@@ -49,10 +50,11 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
   const cliente = clientes.find((c) => c.slug === slug);
   if (!cliente) notFound();
 
-  // Números: as três últimas semanas do Google, para comparar 7 dias com os 7 anteriores
-  const dias = await listarDesempenho(somarDiasNaData(hoje, -21), cliente.id);
+  // Números: 30 dias do Google, para o gráfico, e as duas semanas que a comparação de 7 dias precisa
+  const dias = await listarDesempenho(somarDiasNaData(hoje, -35), cliente.id);
   const ate = ultimoDiaComDado(dias);
   const comparacao = ate === null ? null : comparar(dias, ate);
+  const aparicoes30 = ate === null ? [] : serieDeAparicoes(dias, ate, 30);
   const rep = reputacaoMaisRecente(reputacao).get(cliente.id);
   const retrato = await listarConcorrentes(cliente.id).catch(() => null);
   const avaliacoesDias = await listarAvaliacoesPorDia(somarDiasNaData(hoje, -29), cliente.id).catch(() => []);
@@ -85,6 +87,7 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
   const panorama: Panorama = {
     cliente,
     numeros: comparacao && ate ? { comparacao, ate } : null,
+    aparicoes30,
     nota: rep && rep.nota !== null ? { nota: rep.nota, total: rep.total_avaliacoes, dia: rep.dia } : null,
     feito: {
       recentes: feitos.slice(0, 5),

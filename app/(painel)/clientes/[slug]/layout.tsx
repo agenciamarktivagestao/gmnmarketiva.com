@@ -1,3 +1,8 @@
+import "@fontsource/schibsted-grotesk/500.css";
+import "@fontsource/schibsted-grotesk/700.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AbasCliente } from "@/components/AbasCliente";
@@ -12,8 +17,9 @@ export default async function LayoutCliente({ children, params }: { children: Re
   if (!cliente) notFound();
   const [conexao, usuario] = await Promise.all([lerConexaoGbp(cliente.id), usuarioAtual()]);
   const podeSincronizar = !modoDemonstracao() && (usuario?.papel === "admin" || usuario?.papel === "editor");
+  // A área do cliente usa o tema claro da proposta visual; o resto do painel continua escuro
   return (
-    <>
+    <div className="cliente-claro">
       <p className="migalha">
         <Link href="/">Painel</Link>
       </p>
@@ -32,6 +38,6 @@ export default async function LayoutCliente({ children, params }: { children: Re
         podeSincronizar={podeSincronizar}
       />
       {children}
-    </>
+    </div>
   );
 }

@@ -5569,3 +5569,418 @@ a.panorama-kpi:hover {
     display: none;
   }
 }
+
+/* ---------- Área do cliente: proposta visual com tema claro (só nesta área) ---------- */
+body:has(.cliente-claro) {
+  background: #f5f6f8;
+  background-attachment: scroll;
+}
+.cliente-claro {
+  --preto: #0a0b10;
+  --fundo: #f5f6f8;
+  --papel: #ffffff;
+  --suave: #f1f3f6;
+  --tinta: #1b2430;
+  --tinta-suave: #5e6b7a;
+  --linha: #e2e7ed;
+  --linha-forte: #c4ccd6;
+  --azul: #1a73e8;
+  --azul-escuro: #1557b0;
+  --azul-claro: #e8f0fe;
+  --azul-borda: #c6d4ea;
+  --azul-vivo: #1a73e8;
+  --erro: #b3261e;
+  --erro-fundo: #fce8e6;
+  --alerta: #8a5a00;
+  --bom: #137333;
+  background: var(--fundo);
+  color: var(--tinta);
+  color-scheme: light;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 0.94rem;
+  font-weight: 400;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.cliente-claro :focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+.cliente-claro h1,
+.cliente-claro h2,
+.cliente-claro h3 {
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.cliente-claro h1 {
+  max-width: none;
+  font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1.05;
+}
+.cliente-claro h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.cliente-claro .migalha {
+  font-size: 0.875rem;
+}
+.cliente-claro .migalha a {
+  color: var(--tinta-suave);
+  text-decoration: none;
+}
+.cliente-claro .migalha a:hover {
+  color: var(--tinta);
+  text-decoration: underline;
+}
+.cliente-claro .abertura {
+  margin-bottom: 1.5rem;
+}
+.cliente-claro .lead {
+  font-size: 1rem;
+}
+
+/* Visão geral: sem cartões, separada por espaço e por filetes */
+.cliente-claro .panorama {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+.cliente-claro .panorama h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+.cliente-claro .panorama-nota {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+.cliente-claro .panorama-bloco {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.cliente-claro .panorama-topo {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2.5rem;
+  padding-bottom: 2.5rem;
+  border-bottom: 1px solid var(--linha);
+}
+.cliente-claro .panorama-trabalho {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.cliente-claro .panorama-trabalho-numeros {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 1.25rem;
+  padding-bottom: 1rem;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+}
+.cliente-claro .panorama-trabalho-numeros .panorama-kpi {
+  padding: 1rem 1rem 0 0;
+  border-radius: 0;
+  background: none;
+}
+.cliente-claro .panorama-trabalho-numeros .panorama-kpi + .panorama-kpi {
+  padding-left: 1rem;
+  border-left: 1px solid var(--linha);
+}
+.cliente-claro .panorama-kpi-nome {
+  font-size: 0.875rem;
+}
+.cliente-claro .panorama-kpi-valor {
+  margin: 0.35rem 0 0.15rem;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.cliente-claro .panorama-kpi-var {
+  font-size: 0.875rem;
+  color: var(--tinta-suave);
+}
+.cliente-claro .panorama-trabalho-numeros .panorama-kpi-alerta .panorama-kpi-valor {
+  color: var(--alerta);
+}
+.cliente-claro a.panorama-kpi:hover {
+  border-color: transparent;
+}
+.cliente-claro a.panorama-kpi:hover .panorama-kpi-nome {
+  color: var(--azul);
+  text-decoration: underline;
+}
+
+/* Gráfico de aparições: 30 dias, escala a partir de zero */
+.cliente-claro .graf-aparicoes {
+  margin: 1.75rem 0 0;
+}
+.cliente-claro .graf-aparicoes figcaption {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.cliente-claro .graf-aparicoes svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.75rem;
+  overflow: visible;
+}
+.cliente-claro .graf-grade {
+  stroke: var(--linha);
+  stroke-width: 1;
+}
+.cliente-claro .graf-base {
+  stroke: var(--linha-forte);
+  stroke-width: 1;
+}
+.cliente-claro .graf-area {
+  fill: var(--azul);
+  fill-opacity: 0.1;
+}
+.cliente-claro .graf-linha {
+  fill: none;
+  stroke: var(--azul);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.cliente-claro .graf-eixo {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Duas colunas: decisões ao lado da saúde; e as duas tabelas de números */
+.cliente-claro .dois {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+.cliente-claro .dois.iguais {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.cliente-claro .panorama h2 + .panorama-nota {
+  margin-top: 0.2rem;
+}
+.cliente-claro .lista-pend {
+  margin-top: 0.5rem;
+}
+.cliente-claro .panorama-atalho {
+  margin-top: 1rem;
+}
+
+/* Saúde da conta: número grande na cor da faixa, partes com barra */
+.cliente-claro .panorama-saude {
+  grid-column: auto;
+  border-left: 0;
+  padding: 0;
+  background: none;
+}
+.cliente-claro .saude-sem_dados {
+  --cor-saude: var(--tinta-suave);
+}
+.cliente-claro .saude-topo {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.cliente-claro .saude-numero {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  justify-items: unset;
+  margin-top: 0.75rem;
+  text-align: left;
+}
+.cliente-claro .saude-numero strong {
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.cliente-claro .saude-peso {
+  white-space: nowrap;
+}
+.cliente-claro .saude-numero span {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--cor-saude, var(--tinta));
+}
+.cliente-claro .saude-partes {
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+}
+.cliente-claro .saude-partes li {
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  font-size: 0.9rem;
+}
+.cliente-claro .saude-parte-barra {
+  height: 8px;
+  background: var(--linha);
+}
+.cliente-claro .saude-parte-detalhe {
+  grid-column: 2;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+/* Tabelas dos números: 7 dias e avaliações */
+.cliente-claro .tabela-cliente {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.cliente-claro .tabela-cliente th,
+.cliente-claro .tabela-cliente td {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--linha);
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 400;
+}
+.cliente-claro .tabela-cliente th {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--tinta-suave);
+}
+.cliente-claro .tabela-cliente .tab-n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cliente-claro .tabela-cliente th:not(:last-child),
+.cliente-claro .tabela-cliente td:not(:last-child) {
+  padding-right: 1.25rem;
+}
+.cliente-claro .tab-muted {
+  color: var(--tinta-suave);
+}
+.cliente-claro .tab-queda {
+  color: var(--erro);
+  font-weight: 600;
+}
+.cliente-claro .tab-alta {
+  color: var(--bom);
+  font-weight: 600;
+}
+.cliente-claro .tab-alerta {
+  color: var(--alerta);
+  font-weight: 600;
+}
+.cliente-claro .tab-barra {
+  display: inline-block;
+  width: 6rem;
+  height: 6px;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: var(--linha);
+  overflow: hidden;
+}
+.cliente-claro .tab-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--bom);
+}
+
+/* O que foi feito: linha do tempo com a data à esquerda */
+.cliente-claro .eventos.panorama-eventos li {
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--linha);
+}
+.cliente-claro .evento-quando {
+  font-size: 0.875rem;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cartão do Google: selo de status sobre a capa */
+.gperfil-capa {
+  position: relative;
+}
+.gperfil-status {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.gperfil-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(27 36 48 / 0.18);
+  color: #1b2430;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.gperfil-chip i {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+.gperfil-pino {
+  display: block;
+  width: 2.6rem;
+  height: 3.5rem;
+  filter: drop-shadow(0 1px 2px rgb(27 36 48 / 0.25));
+}
+
+@media (max-width: 860px) {
+  .cliente-claro .panorama-topo,
+  .cliente-claro .dois,
+  .cliente-claro .dois.iguais {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .cliente-claro .saude-partes li {
+    grid-template-columns: 1fr;
+  }
+  .cliente-claro .saude-parte-detalhe {
+    grid-column: 1;
+  }
+  .cliente-claro .eventos.panorama-eventos li {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}
+@media (max-width: 560px) {
+  .cliente-claro .panorama-trabalho-numeros .panorama-kpi {
+    padding-right: 0.5rem;
+  }
+  .cliente-claro .panorama-trabalho-numeros .panorama-kpi + .panorama-kpi {
+    padding-left: 0.6rem;
+  }
+  .cliente-claro .panorama-kpi-valor {
+    font-size: 2rem;
+  }
+  .cliente-claro .saude-numero strong {
+    font-size: 3.5rem;
+  }
+  .cliente-claro .tabela-cliente {
+    font-size: 0.85rem;
+  }
+}
