@@ -3,12 +3,14 @@ import { Atencao } from "@/components/Atencao";
 import { separarAlertas } from "@/lib/avaliacoes-ruins";
 import { Fase } from "@/components/Fase";
 import { Matriz } from "@/components/Matriz";
+import { situacaoDaConexao, textoDaSituacao } from "@/lib/conexao-gbp";
 import {
   contarNovidadesNaoVistas,
   lerAjustesRotina,
   listarAjustesClientes,
   listarAlertasAvaliacao,
   listarClientes,
+  listarConexoesGbp,
   listarConteudos,
   listarDiagnosticos,
   listarDiretrizes,
@@ -19,8 +21,8 @@ import {
   usuarioAtual,
 } from "@/lib/dados";
 import { CAMPOS, dataCurta, estaAberta } from "@/lib/rotulos";
-import { HORA_LIMITE_DA_ROTINA, calcularAtencao } from "@/lib/alertas";
-import { FUSO, inicioDaBusca, montarSemana } from "@/lib/semana";
+import { HORA_LIMITE_DA_ROTINA, calcularAtencao, nadaPedeAtencao } from "@/lib/alertas";
+import { FUSO, inicioDaBusca, montarSemana, resumirPorCliente } from "@/lib/semana";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
@@ -49,7 +51,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     agora,
   ).novas;
   // Ajustes da rotina (aviso de rotina pausada e clientes pausados): é um complemento, então se a leitura falhar o Painel segue sem eles
-  const [ajustes, ajustesClientes] = await Promise.all([lerAjustesRotina().catch(() => null), listarAjustesClientes().catch(() => [])]);
+  const [ajustes, ajustesClientes, conexoes] = await Promise.all([
+    lerAjustesRotina().catch(() => null),
+    listarAjustesClientes().catch(() => []),
+    // Conexões com o Google: complemento, então se a leitura falhar a linha do cliente só deixa de mostrar a fonte
+    listarConexoesGbp().catch(() => new Map()),
+  ]);
+  const porCliente = resumirPorCliente(semana);
   const rotinaPausada = ajustes ? !ajustes.ativa : false;
   const horaEmBrasilia = Number(new Intl.DateTimeFormat("en-GB", { timeZone: FUSO, hour: "2-digit", hourCycle: "h23" }).format(agora));
   const atencao = calcularAtencao({
@@ -113,6 +121,9 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       return k ? [{ nome: x.nome, nivel: k.nivel }] : [];
     });
     const minhas = esperam.filter((p) => p.cliente_id === c.id);
+    // A fonte só aparece quando precisa de atenção: conexão ok não polui a linha
+    const situacao = situacaoDaConexao(conexoes.get(c.id) ?? null, agora);
+    const fonte = ["erro", "parada", "nunca_lida"].includes(situacao) ? textoDaSituacao(situacao) : null;
     return {
       c,
       lido: campos.length > 0,
@@ -120,6 +131,9 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       rever: campos.filter((x) => x.nivel === "rever").map((x) => x.nome),
       esperam: minhas.length,
       altas: minhas.filter((p) => p.prioridade === "alta").length,
+      acoes: porCliente[c.id]?.total ?? 0,
+      ruins: avaliacoesRuins.filter((a) => a.cliente_id === c.id).length,
+      fonte,
     };
   });
   const nome = (a: { c: { nome: string } }, b: { c: { nome: string } }) => a.c.nome.localeCompare(b.c.nome, "pt-BR");
@@ -169,8 +183,9 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         )}
       </section>
 
-      {(!rotinaPausada || atencao.avaliacoesRuins.total > 0) && (
-        <Atencao atencao={atencao} clientes={clientes} dias={semana.dias} soAvaliacoes={rotinaPausada} />
+      {/* Avaliações ruins aparecem em cada cliente, então este bloco só cuida do que é do sistema: rotina, falhas e clientes sem ação */}
+      {!rotinaPausada && !nadaPedeAtencao({ ...atencao, avaliacoesRuins: { total: 0, recentes: [] } }) && (
+        <Atencao atencao={{ ...atencao, avaliacoesRuins: { total: 0, recentes: [] } }} clientes={clientes} dias={semana.dias} />
       )}
 
       {resumoVisivel.length > 0 && (
@@ -188,21 +203,6 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           })}
         </p>
       )}
-
-      <p className="tambem-esperam">
-        <span>Últimos 7 dias:</span>
-        {semana.total === 0 ? (
-          <span>nenhuma ação registrada ainda.</span>
-        ) : (
-          <>
-            <span>
-              {plural(semana.total, "ação registrada", "ações registradas")} ({semana.daRotina} da rotina, {semana.daEquipe} da equipe)
-            </span>
-            {semana.falhas > 0 && <span>{plural(semana.falhas, "falhou", "falharam")}</span>}
-          </>
-        )}
-        <Link href="/semana">Ver o que foi feito</Link>
-      </p>
 
       <section aria-labelledby="t-clientes">
         <div className="secao-topo">
@@ -232,6 +232,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             <li key={l.c.id}>
               <Link href={`/clientes/${l.c.slug}`} className="cliente-linha">
                 <span className="cliente-nome">{l.c.nome}</span>
+                <span className="cliente-sinais">
+                  <span>
+                    {plural(l.acoes, "ação", "ações")} nos últimos 7 dias
+                  </span>
+                  {l.ruins > 0 && <span className="cliente-sinal-alerta">{plural(l.ruins, "avaliação ruim sem tratamento", "avaliações ruins sem tratamento")}</span>}
+                  {l.fonte && <span className="cliente-sinal-alerta">{l.fonte}</span>}
+                </span>
                 <span className="cliente-falta">
                   {!l.lido ? (
                     "A rotina ainda não leu este perfil."

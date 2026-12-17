@@ -140,6 +140,15 @@ export async function lerConexaoGbp(clienteId: string): Promise<ConexaoGbp | nul
   return (data as ConexaoGbp | null) ?? null;
 }
 
+// Situação da conexão de todos os perfis, por cliente (quem não tem conexão não aparece no mapa)
+export async function listarConexoesGbp(): Promise<Map<string, ConexaoGbp>> {
+  if (modoDemonstracao()) return new Map();
+  const sb = await supabaseServidor();
+  const { data, error } = await sb.from("gbp_conexoes").select("cliente_id,conectado_em,ultima_leitura,ultimo_erro");
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((r: { cliente_id: string } & ConexaoGbp) => [r.cliente_id, r]));
+}
+
 // Último diagnóstico de cada cliente
 export async function listarDiagnosticos(): Promise<Map<string, Diagnostico>> {
   const mapa = new Map<string, Diagnostico>();

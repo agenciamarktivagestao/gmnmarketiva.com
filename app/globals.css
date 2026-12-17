@@ -4942,3 +4942,49 @@ input[type="radio"] {
 .panorama-falta li {
   margin: 0.2rem 0;
 }
+
+/* Menu em duas linhas: as seções no topo e, embaixo, as telas da seção aberta */
+.nav-bloco {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 0;
+}
+.nav-sub {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+.nav-sub a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.88rem;
+  text-decoration: none;
+  color: rgb(255 255 255 / 0.66);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.nav-sub a:hover {
+  color: #fff;
+}
+.nav-sub a[aria-current="page"] {
+  color: #fff;
+  border-bottom-color: var(--azul-vivo);
+}
+
+/* Sinais de cada cliente na lista do Painel */
+.cliente-sinais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  font-size: 0.85rem;
+  color: #4a4f5c;
+}
+.cliente-sinal-alerta {
+  color: #8a5a00;
+  font-weight: 600;
+}
