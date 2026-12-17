@@ -3,6 +3,7 @@ import { ItemPendencia } from "./ItemPendencia";
 import { SeloConferencia } from "./SeloConferencia";
 import { fraseDaVariacao, numeroBR, variacao, diaCurto, type Comparacao, type Totais } from "@/lib/desempenho";
 import { TIPO_EVENTO, dataCurta, hora } from "@/lib/rotulos";
+import type { posicaoDaEmpresa } from "@/lib/concorrencia";
 import type { Cliente, Evento, Pendencia } from "@/lib/tipos";
 
 export type Panorama = {
@@ -14,9 +15,16 @@ export type Panorama = {
   avaliacoesRuins: number;
   camposFora: number;
   podeEditar: boolean;
+  concorrencia: {
+    dia: string;
+    minha: { nota: number | null; total: number | null };
+    posicao: ReturnType<typeof posicaoDaEmpresa>;
+    top: { nome: string; nota: number | null; total_avaliacoes: number | null }[];
+  } | null;
 };
 
 const numero = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const nota = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const plural = (n: number, um: string, varios: string) => `${numeroBR(n)} ${n === 1 ? um : varios}`;
 const CONTRA = "em relação aos 7 dias anteriores";
 
@@ -60,6 +68,47 @@ export function DashboardCliente(p: Panorama) {
             Ver os números completos
           </Link>
         </p>
+      </section>
+
+      <section className="panorama-bloco" aria-labelledby="t-concorrencia">
+        <h2 id="t-concorrencia">Frente à concorrência</h2>
+        {p.concorrencia ? (
+          <>
+            <p className="panorama-nota">
+              {p.concorrencia.minha.nota !== null && p.concorrencia.posicao.posicao_nota !== null ? (
+                <>
+                  Nota <strong>{nota(p.concorrencia.minha.nota)}</strong>: {p.concorrencia.posicao.posicao_nota}.º lugar entre{" "}
+                  {p.concorrencia.posicao.total_concorrentes + 1} empresas próximas
+                  {p.concorrencia.posicao.media_nota !== null && `. Média dos concorrentes: ${nota(p.concorrencia.posicao.media_nota)}`}.
+                </>
+              ) : (
+                "Sem nota própria para comparar."
+              )}
+            </p>
+            <p className="panorama-nota">
+              {p.concorrencia.minha.total !== null && p.concorrencia.posicao.posicao_avaliacoes !== null ? (
+                <>
+                  {numeroBR(p.concorrencia.minha.total)} avaliações: {p.concorrencia.posicao.posicao_avaliacoes}.º lugar
+                  {p.concorrencia.posicao.media_avaliacoes !== null && `. Média dos concorrentes: ${numeroBR(p.concorrencia.posicao.media_avaliacoes)}`}.
+                </>
+              ) : null}
+            </p>
+            {p.concorrencia.top.length > 0 && (
+              <ul className="panorama-falta">
+                {p.concorrencia.top.map((t) => (
+                  <li key={t.nome}>
+                    {t.nome}
+                    {t.nota !== null && ` · nota ${nota(t.nota)}`}
+                    {t.total_avaliacoes !== null && ` · ${numeroBR(t.total_avaliacoes)} avaliações`}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="panorama-nota">Levantado em {dataCurta(`${p.concorrencia.dia}T12:00:00Z`)}.</p>
+          </>
+        ) : (
+          <p className="vazio">Ainda sem análise da concorrência. A rotina olha as empresas próximas toda segunda-feira.</p>
+        )}
       </section>
 
       <section className="panorama-bloco" aria-labelledby="t-feito">

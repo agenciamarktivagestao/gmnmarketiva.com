@@ -149,6 +149,23 @@ export async function listarConexoesGbp(): Promise<Map<string, ConexaoGbp>> {
   return new Map((data ?? []).map((r: { cliente_id: string } & ConexaoGbp) => [r.cliente_id, r]));
 }
 
+// Último retrato dos concorrentes do cliente (a semana mais recente); null quando ainda não foi feito
+export async function listarConcorrentes(clienteId: string): Promise<{ dia: string; lugares: { nome: string; nota: number | null; total_avaliacoes: number | null; endereco: string | null }[] } | null> {
+  if (modoDemonstracao()) return null;
+  const sb = await supabaseServidor();
+  const { data, error } = await sb
+    .from("concorrentes")
+    .select("nome,nota,total_avaliacoes,endereco,dia")
+    .eq("cliente_id", clienteId)
+    .order("dia", { ascending: false })
+    .limit(60);
+  if (error) throw new Error(error.message);
+  const linhas = data ?? [];
+  if (!linhas.length) return null;
+  const dia = linhas[0].dia as string;
+  return { dia, lugares: linhas.filter((l) => l.dia === dia).map(({ nome, nota, total_avaliacoes, endereco }) => ({ nome, nota, total_avaliacoes, endereco })) };
+}
+
 // Último diagnóstico de cada cliente
 export async function listarDiagnosticos(): Promise<Map<string, Diagnostico>> {
   const mapa = new Map<string, Diagnostico>();

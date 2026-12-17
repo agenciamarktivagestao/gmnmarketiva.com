@@ -22,7 +22,8 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getUser();
   const rota = request.nextUrl.pathname;
   // /p/ é o link de acompanhamento do cliente: abre sem login, só com o token secreto
-  const publica = rota.startsWith("/login") || rota.startsWith("/auth") || rota.startsWith("/p/");
+  // /gbp/publicar é chamado pelo agendamento da Vercel, sem sessão: a própria rota confere o CRON_SECRET
+  const publica = rota.startsWith("/login") || rota.startsWith("/auth") || rota.startsWith("/p/") || rota.startsWith("/gbp/publicar");
 
   if (!data.user && !publica) {
     const destino = request.nextUrl.clone();

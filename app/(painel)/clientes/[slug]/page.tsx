@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { DashboardCliente, type Panorama } from "@/components/DashboardCliente";
 import { estadoConferencia } from "@/lib/conferencia";
 import { contarPorGrupo } from "@/lib/semana";
+import { posicaoDaEmpresa, soConcorrentes } from "@/lib/concorrencia";
 import { estaAberta, ordenarPendencias } from "@/lib/rotulos";
 import {
   comparar,
@@ -13,6 +14,7 @@ import {
 import {
   listarAlertasAvaliacao,
   listarClientes,
+  listarConcorrentes,
   listarDesempenho,
   listarDiagnosticos,
   listarEventosDesde,
@@ -52,6 +54,9 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
   const ate = ultimoDiaComDado(dias);
   const comparacao = ate === null ? null : comparar(dias, ate);
   const rep = reputacaoMaisRecente(reputacao).get(cliente.id);
+  const retrato = await listarConcorrentes(cliente.id).catch(() => null);
+  const concorrentes = retrato ? soConcorrentes(retrato.lugares.map((l) => ({ lugar_id: l.nome, ...l })), cliente.nome) : [];
+  const minha = { nota: rep?.nota ?? null, total: rep?.total_avaliacoes ?? null };
 
   const feitos = paraOCliente(eventos.filter((e) => e.cliente_id === cliente.id)).sort((a, b) => b.ocorreu_em.localeCompare(a.ocorreu_em));
   const conferiveis = feitos.filter((e) => estadoConferencia(e) !== null).length;
@@ -74,6 +79,14 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
     avaliacoesRuins: alertas.filter((a) => a.cliente_id === cliente.id && a.situacao === "nova").length,
     camposFora: Object.values(diagnostico?.campos ?? {}).filter((c) => c.nivel !== "ok").length,
     podeEditar: usuario?.papel === "admin" || usuario?.papel === "editor",
+    concorrencia: retrato
+      ? {
+          dia: retrato.dia,
+          minha,
+          posicao: posicaoDaEmpresa(minha, concorrentes),
+          top: [...concorrentes].sort((a, b) => (b.total_avaliacoes ?? 0) - (a.total_avaliacoes ?? 0)).slice(0, 3),
+        }
+      : null,
   };
 
   return <DashboardCliente {...panorama} />;
