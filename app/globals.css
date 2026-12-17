@@ -4874,3 +4874,71 @@ input[type="radio"] {
   color: #8a5a00;
   font-weight: 600;
 }
+
+/* Visão geral do cliente: como está, o que foi feito, o que falta */
+.panorama {
+  display: grid;
+  gap: 1.25rem;
+}
+.panorama-bloco {
+  border: 1px solid var(--linha, #d9d9d9);
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  background: #fff;
+}
+.panorama-bloco h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.6rem;
+}
+.panorama-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+.panorama-kpi {
+  border-radius: 10px;
+  padding: 0.7rem 0.8rem;
+  background: var(--fundo-suave, #fafafa);
+}
+.panorama-kpi-nome {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #555;
+}
+.panorama-kpi-valor {
+  margin: 0.15rem 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.panorama-kpi-var {
+  margin: 0;
+  font-size: 0.82rem;
+}
+.panorama-nota {
+  margin: 0.6rem 0 0;
+  font-size: 0.92rem;
+}
+.panorama-atalho {
+  margin: 0.7rem 0 0;
+}
+.panorama-grupos {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.panorama-grupo-n {
+  font-weight: 700;
+}
+.panorama-eventos {
+  margin-top: 0.6rem;
+}
+.panorama-falta {
+  margin: 0 0 0.6rem;
+  padding-left: 1.1rem;
+}
+.panorama-falta li {
+  margin: 0.2rem 0;
+}

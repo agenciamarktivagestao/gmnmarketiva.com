@@ -8,6 +8,7 @@ export function AbasCliente({ slug }: { slug: string }) {
   const base = `/clientes/${slug}`;
   const abas = [
     { href: base, nome: "Visão geral" },
+    { href: `${base}/perfil`, nome: "Perfil no Google" },
     { href: `${base}/semana`, nome: "Últimos 7 dias" },
     { href: `${base}/desempenho`, nome: "Desempenho" },
     { href: `${base}/servicos`, nome: "Serviços" },
