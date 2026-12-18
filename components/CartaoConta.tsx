@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { COR_DA_FAIXA, ROTULO_DO_SELO } from "./GbpCartao";
+import { Estrelas } from "./PreviaGoogle";
+import { categoriasDoCartao, selosDoPerfil, type Otimizacao } from "@/lib/cartao-conta";
+import { numeroBR } from "@/lib/desempenho";
+import { capaDe, notaBR, type DadosPerfil } from "@/lib/perfil";
+import { textoDasDecisoes } from "@/lib/painel-contas";
+import { iniciais } from "@/lib/identidade";
+import { FAIXAS, type Faixa } from "@/lib/saude";
+import type { Cliente } from "@/lib/tipos";
+
+// Um cartão por conta, no formato do perfil do Google: capa, logo, nome, nota, categorias e canais. Clicar abre a conta.
+export function CartaoConta({
+  cliente,
+  dados,
+  capaReserva = null,
+  fotoReserva = null,
+  nota = null,
+  status,
+  otimizacao = null,
+  decisoes,
+  altas,
+}: {
+  cliente: Cliente;
+  dados: DadosPerfil | null;
+  capaReserva?: string | null;
+  fotoReserva?: string | null;
+  nota?: { nota: number; total: number | null } | null;
+  status: { pontos: number | null; faixa: Faixa };
+  otimizacao?: Otimizacao | null;
+  decisoes: number;
+  altas: number;
+}) {
+  const titulo = dados?.titulo || cliente.nome;
+  const capa = dados ? (capaDe(dados.fotos)?.url ?? capaReserva) : capaReserva;
+  const notaMostrada = dados && dados.nota !== null ? { nota: dados.nota, total: dados.total_avaliacoes } : nota;
+  const { visiveis, restantes } = categoriasDoCartao(dados, 3);
+  const selos = selosDoPerfil(dados);
+
+  return (
+    <Link href={`/clientes/${cliente.slug}`} className="conta-cartao">
+      <span className="conta-capa">
+        {capa ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={capa} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="conta-capa-vazia" aria-hidden="true" />
+        )}
+        <span className="conta-pino" style={{ background: COR_DA_FAIXA[status.faixa] }}>
+          {status.pontos ?? "–"}
+        </span>
+        <span className="sr-only">{FAIXAS[status.faixa]}</span>
+      </span>
+      <span className="conta-corpo">
+        <span className="conta-logo" aria-hidden="true">
+          {fotoReserva ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={fotoReserva} alt="" loading="lazy" />
+          ) : (
+            iniciais(titulo)
+          )}
+        </span>
+        <span className="conta-nome">{titulo}</span>
+        <span className="conta-nicho">{[cliente.categoria, cliente.cidade].filter(Boolean).join(" · ")}</span>
+        {notaMostrada && (
+          <span className="conta-nota">
+            <strong>{notaBR(notaMostrada.nota)}</strong>
+            <Estrelas n={Math.round(notaMostrada.nota)} />
+            {notaMostrada.total !== null && <span className="conta-total">({numeroBR(notaMostrada.total)})</span>}
+          </span>
+        )}
+        {dados?.categoria && <span className="conta-principal">{dados.categoria}</span>}
+        {visiveis.length > 0 && (
+          <span className="conta-extras">
+            {visiveis.map((c) => (
+              <span key={c} className="conta-extra">
+                {c}
+              </span>
+            ))}
+            {restantes > 0 && <span className="conta-extra">+{restantes}</span>}
+          </span>
+        )}
+        {selos.length > 0 && (
+          <span className="conta-selos">
+            {selos.map((s) => (
+              <span key={s} className="conta-selo">
+                <i aria-hidden="true" />
+                {ROTULO_DO_SELO[s]}
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+      <span className="conta-rodape">
+        {otimizacao ? (
+          <span className={otimizacao.otimizado ? "conta-otimo" : "conta-falta"}>{otimizacao.texto}</span>
+        ) : (
+          <span className="conta-falta">Sem leitura do perfil</span>
+        )}
+        <span className={decisoes > 0 ? "conta-pede" : "conta-em-dia"}>{textoDasDecisoes(decisoes, altas)}</span>
+      </span>
+    </Link>
+  );
+}

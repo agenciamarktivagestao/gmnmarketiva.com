@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { Fase } from "./Fase";
 import { ItemPendencia } from "./ItemPendencia";
+import { GbpCartao } from "./GbpCartao";
 import { Estrelas } from "./PreviaGoogle";
 import { SeloConferencia } from "./SeloConferencia";
 import { camposDaPendencia, nomeDoCampo } from "@/lib/campos";
 import {
   NOME_LINK,
-  capaDe,
   dataBR,
   linkRota,
-  linkTelefone,
   notaBR,
   resumoHorario,
   type AvaliacaoPerfil,
@@ -23,7 +22,6 @@ import type { Cliente, Diagnostico, Evento, Pendencia } from "@/lib/tipos";
 const MAX_SERVICOS = 18;
 const numero = (n: number) => n.toLocaleString("pt-BR");
 const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;
-const inicial = (nome: string) => nome.replace(/[^\p{L}\p{N}]/gu, " ").trim().charAt(0).toUpperCase() || "?";
 
 type Props = {
   cliente: Cliente;
@@ -59,7 +57,7 @@ export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, evento
   return (
     <div className="perfil-grade">
       <aside className="perfil-lateral" aria-label="Como o perfil aparece no Google">
-        <CartaoGoogle cliente={cliente} dados={dados} />
+        <GbpCartao cliente={cliente} dados={dados} />
         {camposLidos > 0 && (
           <section aria-labelledby="t-faltas" className="perfil-faltas-caixa">
             <h2 className="perfil-sub" id="t-faltas">
@@ -219,96 +217,6 @@ export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, evento
 // ---------------------------------------------------------------------------
 // O cartão que o Google mostra: capa, nome, nota, endereço e botões
 // ---------------------------------------------------------------------------
-function CartaoGoogle({ cliente, dados }: { cliente: Cliente; dados: DadosPerfil | null }) {
-  if (!dados) {
-    return (
-      <div className="gcartao gcartao-vazio">
-        <div className="gcartao-capa gcartao-sem-capa" aria-hidden="true">
-          {inicial(cliente.nome)}
-        </div>
-        <div className="gcartao-corpo">
-          <p className="gcartao-titulo">{cliente.nome}</p>
-          <p className="gcartao-linha">{[cliente.categoria, cliente.cidade].filter(Boolean).join(" · ")}</p>
-        </div>
-      </div>
-    );
-  }
-  const titulo = dados.titulo || cliente.nome;
-  const capa = capaDe(dados.fotos);
-  const ligar = linkTelefone(dados.telefone);
-  const rota = linkRota(dados);
-  const horario = resumoHorario(dados.horario);
-  return (
-    <div className="gcartao">
-      {capa ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="gcartao-capa" src={capa.url} alt="Capa do perfil" referrerPolicy="no-referrer" />
-      ) : (
-        <div className="gcartao-capa gcartao-sem-capa" role="img" aria-label="O perfil ainda não tem capa">
-          {inicial(titulo)}
-        </div>
-      )}
-      <div className="gcartao-corpo">
-        <p className="gcartao-titulo">{titulo}</p>
-        <p className="gcartao-nota">
-          {dados.nota !== null ? (
-            <>
-              <strong>{notaBR(dados.nota)}</strong> <Estrelas n={Math.round(dados.nota)} />{" "}
-              <span className="gcartao-total">({numero(dados.total_avaliacoes)})</span>
-            </>
-          ) : (
-            <span className="gcartao-total">Sem avaliações</span>
-          )}
-        </p>
-        {(dados.categoria || cliente.cidade) && <p className="gcartao-linha">{[dados.categoria, cliente.cidade].filter(Boolean).join(" · ")}</p>}
-        <div className="gcartao-botoes">
-          {ligar && (
-            <a href={ligar} aria-label={`Ligar para ${dados.telefone}`}>
-              Ligar
-            </a>
-          )}
-          {rota && (
-            <a href={rota} target="_blank" rel="noreferrer">
-              Rota<span className="sr-only"> (abre o Google Maps em nova aba)</span>
-            </a>
-          )}
-          {dados.site && (
-            <a href={dados.site} target="_blank" rel="noreferrer">
-              Site<span className="sr-only"> (abre em nova aba)</span>
-            </a>
-          )}
-        </div>
-        <dl className="gcartao-info">
-          {dados.endereco && (
-            <div>
-              <dt>Endereço</dt>
-              <dd>{dados.endereco}</dd>
-            </div>
-          )}
-          {horario.length > 0 && (
-            <div>
-              <dt>Horário</dt>
-              <dd>
-                {horario.map((h) => (
-                  <span key={h.dias} className="gcartao-hora">
-                    {h.dias}: {h.horas}
-                  </span>
-                ))}
-              </dd>
-            </div>
-          )}
-          {dados.telefone && (
-            <div>
-              <dt>Telefone</dt>
-              <dd>{dados.telefone}</dd>
-            </div>
-          )}
-        </dl>
-      </div>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // O que cada parte mostra hoje no perfil
 // ---------------------------------------------------------------------------

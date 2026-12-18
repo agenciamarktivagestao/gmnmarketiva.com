@@ -7,7 +7,9 @@ import type { posicaoDaEmpresa } from "@/lib/concorrencia";
 import type { RetratoDoCliente } from "@/lib/retrato-cliente";
 import { FAIXAS } from "@/lib/saude";
 import { pontosDoGrafico } from "@/lib/grafico-aparicoes";
-import { CartaoGoogle } from "./CartaoGoogle";
+import { GbpCartao } from "./GbpCartao";
+import type { Otimizacao } from "@/lib/cartao-conta";
+import type { DadosPerfil } from "@/lib/perfil";
 import type { Cliente, Evento, Pendencia } from "@/lib/tipos";
 
 export type Panorama = {
@@ -22,6 +24,9 @@ export type Panorama = {
   avaliacoesRuins: number;
   camposFora: number;
   previa: { capa: string | null; foto: string | null };
+  // Perfil lido do Google (null enquanto a rotina não leu) e a situação da otimização dos campos
+  perfil: DadosPerfil | null;
+  otimizacao: Otimizacao | null;
   podeEditar: boolean;
   concorrencia: {
     dia: string;
@@ -69,12 +74,14 @@ export function DashboardCliente(p: Panorama) {
   return (
     <div className="panorama">
       <section className="panorama-topo" aria-labelledby="t-trabalho">
-        <CartaoGoogle
+        <GbpCartao
           cliente={p.cliente}
-          capa={p.previa.capa}
-          foto={p.previa.foto}
+          dados={p.perfil}
+          capaReserva={p.previa.capa}
+          fotoReserva={p.previa.foto}
           nota={p.nota}
           status={{ pontos: p.conta.saude.pontos, faixa: p.conta.saude.faixa, rotulo: FAIXAS[p.conta.saude.faixa] }}
+          otimizacao={p.otimizacao}
         />
         <div className="panorama-trabalho">
           <h2 id="t-trabalho">Nosso trabalho nesta conta</h2>

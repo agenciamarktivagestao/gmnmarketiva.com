@@ -5,8 +5,10 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import Link from "next/link";
 import { Atencao } from "@/components/Atencao";
+import { CartaoConta } from "@/components/CartaoConta";
 import { Matriz } from "@/components/Matriz";
 import { separarAlertas } from "@/lib/avaliacoes-ruins";
+import { otimizacaoDoPerfil } from "@/lib/cartao-conta";
 import { posicaoDaEmpresa, soConcorrentes } from "@/lib/concorrencia";
 import { situacaoDaConexao, textoDaSituacao } from "@/lib/conexao-gbp";
 import {
@@ -25,32 +27,21 @@ import {
   listarEventosDesde,
   listarMidias,
   listarPendencias,
+  listarPerfisLidos,
   listarReputacao,
   listarServicos,
   usuarioAtual,
 } from "@/lib/dados";
-import { fotoDoPerfil, iniciais } from "@/lib/identidade";
+import { fotoDoPerfil } from "@/lib/identidade";
 import { dataCurta, estaAberta } from "@/lib/rotulos";
 import { HORA_LIMITE_DA_ROTINA, calcularAtencao, nadaPedeAtencao } from "@/lib/alertas";
-import { FUSO, diaChave, inicioDaBusca, montarSemana, quandoFoi } from "@/lib/semana";
-import { numeroBR, reputacaoMaisRecente, somarDiasNaData, type DiaDesempenho, type DiaDoCliente } from "@/lib/desempenho";
+import { FUSO, diaChave, inicioDaBusca, montarSemana } from "@/lib/semana";
+import { reputacaoMaisRecente, somarDiasNaData, type DiaDesempenho, type DiaDoCliente } from "@/lib/desempenho";
 import { montarRetrato } from "@/lib/retrato-cliente";
-import { FAIXAS } from "@/lib/saude";
-import {
-  contarPorSituacao,
-  filtrarPorSituacao,
-  filtroDaUrl,
-  textoDaVariacao,
-  textoDasAvaliacoes,
-  textoDasDecisoes,
-  ultimaAcaoPorCliente,
-  type FiltroDaSituacao,
-} from "@/lib/painel-tabela";
+import type { PerfilLido } from "@/lib/perfil";
+import { contarPorSituacao, filtrarPorSituacao, filtroDaUrl, type FiltroDaSituacao } from "@/lib/painel-contas";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-
-// A cor da variação segue o sentido: aparições que caem aparecem em vermelho
-const classeDaVariacao = { alta: "tab-alta", queda: "tab-queda", igual: "tab-muted", sem: "tab-muted" } as const;
 
 export default async function Painel({ searchParams }: { searchParams: Promise<{ ordem?: string; faixa?: string }> }) {
   const busca = await searchParams;
@@ -79,13 +70,15 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     agora,
   ).novas;
   // Ajustes da rotina (aviso de rotina pausada e clientes pausados): é um complemento, então se a leitura falhar o Painel segue sem eles
-  const [ajustes, ajustesClientes, conexoes, reputacao, dias30] = await Promise.all([
+  const [ajustes, ajustesClientes, conexoes, reputacao, dias30, perfis] = await Promise.all([
     lerAjustesRotina().catch(() => null),
     listarAjustesClientes().catch(() => []),
-    // Conexões com o Google: complemento, então se a leitura falhar a tabela só deixa de mostrar o aviso da fonte
+    // Conexões com o Google: complemento, então se a leitura falhar o cartão só deixa de mostrar a fonte
     listarConexoesGbp().catch(() => new Map()),
     listarReputacao(somarDiasNaData(hoje, -45)).catch(() => []),
     listarDesempenho(somarDiasNaData(hoje, -21)).catch(() => [] as DiaDoCliente[]),
+    // Perfis lidos do Google: complemento, então sem eles os cartões seguem só com o que o Painel tem
+    listarPerfisLidos(clientes, diagnosticos).catch(() => new Map<string, PerfilLido>()),
   ]);
   const rotinaPausada = ajustes ? !ajustes.ativa : false;
   const horaEmBrasilia = Number(new Intl.DateTimeFormat("en-GB", { timeZone: FUSO, hour: "2-digit", hourCycle: "h23" }).format(agora));
@@ -163,9 +156,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         : null;
       const minhas = esperam.filter((p) => p.cliente_id === c.id);
       const conexao = situacaoDaConexao(conexoes.get(c.id) ?? null, agora);
+      const diagnostico = diagnosticos.get(c.id);
       return {
         c,
         fonte: ["erro", "parada", "nunca_lida"].includes(conexao) ? textoDaSituacao(conexao) : null,
+        dados: perfis.get(c.id)?.dados ?? null,
+        otimizacao: otimizacaoDoPerfil(diagnostico?.campos),
+        nota: rep && rep.nota !== null ? { nota: rep.nota, total: rep.total_avaliacoes } : null,
         decisoes: minhas.length,
         altas: minhas.filter((p) => p.prioridade === "alta").length,
         ruins: avaliacoesRuins.filter((a) => a.cliente_id === c.id).length,
@@ -173,7 +170,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           hoje,
           dias: diasDoCliente.get(c.id) ?? [],
           avaliacoesDias,
-          campos: diagnosticos.get(c.id)?.campos,
+          campos: diagnostico?.campos,
           nota: rep && rep.nota !== null ? { nota: rep.nota, total: rep.total_avaliacoes, dia: rep.dia } : null,
           posicaoNota: posicao?.posicao_nota ?? null,
           concorrentes: posicao?.total_concorrentes ?? 0,
@@ -191,12 +188,11 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const cartoes = [...retratos].sort(porNome ? nome : pior);
   const linhas = cartoes.map((x) => ({ ...x, faixa: x.retrato.saude.faixa }));
 
-  // Os três números do topo e a tabela, com o filtro por situação lido da URL
+  // Os três números do topo e a grade de contas, com o filtro por situação lido da URL
   const semAcao = atencao.semAcao.length;
   const avaliacoesEsperam = retratos.reduce((total, x) => total + (x.retrato.avaliacoes?.pendentes ?? 0), 0);
   const contagem = contarPorSituacao(linhas.map((l) => l.faixa));
   const visiveis = filtrarPorSituacao(linhas, filtro);
-  const ultimaAcao = ultimaAcaoPorCliente(semana.eventos);
   const opcoes: { filtro: FiltroDaSituacao; rotulo: string }[] = [
     { filtro: "todas", rotulo: "Todas" },
     { filtro: "agir", rotulo: "Precisam de você" },
@@ -299,12 +295,16 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       <section aria-labelledby="t-clientes">
         <div className="secao-topo">
           <h2 id="t-clientes">Seus clientes</h2>
-          <Link href={hrefDoPainel({ faixa: filtro === "todas" ? undefined : filtro, ordem: porNome ? undefined : "nome" })} className="chip" aria-current={porNome ? "true" : undefined}>
+          <Link
+            href={hrefDoPainel({ faixa: filtro === "todas" ? undefined : filtro, ordem: porNome ? undefined : "nome" })}
+            className="chip"
+            aria-current={porNome ? "true" : undefined}
+          >
             Ordem alfabética
           </Link>
         </div>
         <p className="dica-secao">
-          {porNome ? "Em ordem alfabética." : "As contas que mais pedem atenção ficam no topo."}
+          {porNome ? "Em ordem alfabética." : "As contas que mais pedem atenção ficam primeiro."}
           {leitura && ` Leitura de ${dataCurta(`${leitura}T12:00:00Z`)}, com dados dos últimos 30 dias.`}
         </p>
 
@@ -331,89 +331,23 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           ))}
         </nav>
 
-        <div className="painel-caixa">
-          <table className="tabela-cliente painel-tabela">
-            <caption>Contas, uma por linha. Cada nome abre a conta.</caption>
-            <thead>
-              <tr>
-                <th scope="col">Conta</th>
-                <th scope="col">Nota</th>
-                <th scope="col">O que pede decisão</th>
-                <th scope="col" className="tab-n">
-                  Aparições, 7 dias
-                </th>
-                <th scope="col">Avaliações, 30 dias</th>
-                <th scope="col">Última ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visiveis.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="painel-vazio">
-                    Nenhuma conta nesta situação.
-                  </td>
-                </tr>
-              )}
-              {visiveis.map((x) => {
-                const s = x.retrato.saude;
-                const variacao = textoDaVariacao(x.retrato.variacao);
-                const avaliacoes = textoDasAvaliacoes(x.retrato.avaliacoes);
-                const ultima = ultimaAcao.get(x.c.id);
-                const foto = fotoDoPerfil(midias, x.c.id);
-                return (
-                  <tr key={x.c.id}>
-                    <td className="painel-conta" data-rotulo="Conta">
-                      <Link href={`/clientes/${x.c.slug}`} className="painel-conta-link">
-                        {foto ? (
-                          <img src={foto} alt="" className="painel-foto" loading="lazy" />
-                        ) : (
-                          <span className="painel-foto painel-iniciais" aria-hidden="true">
-                            {iniciais(x.c.nome)}
-                          </span>
-                        )}
-                        <span>
-                          <b>{x.c.nome}</b>
-                          <small>{[x.c.categoria, x.c.cidade].filter(Boolean).join(" · ")}</small>
-                          {x.fonte && <small className="tab-alerta">{x.fonte}</small>}
-                        </span>
-                      </Link>
-                    </td>
-                    <td data-rotulo="Nota">
-                      <span className={`painel-nota painel-nota-${s.faixa}`}>
-                        <strong>{s.pontos ?? "–"}</strong>
-                        <span>{FAIXAS[s.faixa]}</span>
-                      </span>
-                    </td>
-                    <td className="painel-decisao" data-rotulo="O que pede decisão">
-                      <span className={x.decisoes > 0 ? "painel-pede" : "tab-muted"}>{textoDasDecisoes(x.decisoes, x.altas)}</span>
-                      {x.ruins > 0 && (
-                        <span className="tab-alerta painel-linha-extra">
-                          {x.ruins === 1 ? "1 avaliação ruim sem tratamento" : `${x.ruins} avaliações ruins sem tratamento`}
-                        </span>
-                      )}
-                    </td>
-                    <td className="tab-n" data-rotulo="Aparições, 7 dias">
-                      {x.retrato.aparicoes === null ? (
-                        <span className="tab-muted">Sem número ainda</span>
-                      ) : (
-                        <>
-                          <span>{numeroBR(x.retrato.aparicoes)}</span> <span className={classeDaVariacao[variacao.tom]}>{variacao.texto}</span>
-                        </>
-                      )}
-                    </td>
-                    <td data-rotulo="Avaliações, 30 dias">
-                      <span className={x.retrato.avaliacoes ? undefined : "tab-muted"}>{avaliacoes.texto}</span>
-                      {avaliacoes.pendentes > 0 && <span className="tab-alerta painel-linha-extra">{avaliacoes.pendentes} sem resposta</span>}
-                    </td>
-                    <td data-rotulo="Última ação">
-                      {ultima ? quandoFoi(ultima, semana.dias) : <span className="tab-alerta">Sem ação há 7 dias</span>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ul className="grade-contas">
+          {visiveis.length === 0 && <li className="painel-vazio">Nenhuma conta nesta situação.</li>}
+          {visiveis.map((x) => (
+            <li key={x.c.id}>
+              <CartaoConta
+                cliente={x.c}
+                dados={x.dados}
+                fotoReserva={fotoDoPerfil(midias, x.c.id)}
+                nota={x.nota}
+                status={{ pontos: x.retrato.saude.pontos, faixa: x.faixa }}
+                otimizacao={x.otimizacao}
+                decisoes={x.decisoes}
+                altas={x.altas}
+              />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <details className="nova matriz-caixa">

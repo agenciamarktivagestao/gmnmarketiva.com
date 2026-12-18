@@ -10,6 +10,7 @@ import { montarRetrato } from "@/lib/retrato-cliente";
 import { midiaDaCategoria } from "@/lib/identidade";
 import { serieDeAparicoes } from "@/lib/grafico-aparicoes";
 import {
+  lerPerfil,
   listarAlertasAvaliacao,
   listarAvaliacoesPorDia,
   listarClientes,
@@ -22,6 +23,7 @@ import {
   listarReputacao,
   usuarioAtual,
 } from "@/lib/dados";
+import { otimizacaoDoPerfil } from "@/lib/cartao-conta";
 import { diaChave, inicioDaBusca, paraOCliente } from "@/lib/semana";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -68,6 +70,8 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
 
   const abertas = ordenarPendencias(pendencias.filter((p) => p.cliente_id === cliente.id && estaAberta(p)));
   const diagnostico = diagnosticos.get(cliente.id);
+  const perfil = await lerPerfil(cliente, diagnostico);
+  const otimizacao = otimizacaoDoPerfil(diagnostico?.campos);
   const ruins = alertas.filter((a) => a.cliente_id === cliente.id && a.situacao === "nova").length;
   const altas = abertas.filter((p) => p.prioridade === "alta").length;
 
@@ -109,6 +113,8 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
       : null,
     conta,
     previa: { capa: midiaDaCategoria(midias, cliente.id, "COVER"), foto: midiaDaCategoria(midias, cliente.id, "PROFILE") },
+    perfil: perfil?.dados ?? null,
+    otimizacao,
   };
 
   return <DashboardCliente {...panorama} />;

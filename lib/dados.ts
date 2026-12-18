@@ -408,6 +408,21 @@ export async function lerPerfil(cliente: Cliente, diagnostico?: Diagnostico): Pr
   return data ? { lido_em: data.lido_em as string, dados: normalizarPerfil(data.dados) } : null;
 }
 
+// O último perfil lido do Google de cada cliente, de uma vez (a home mostra todos). Na demonstração, um perfil inventado por cliente.
+export async function listarPerfisLidos(clientes: Cliente[], diagnosticos: Map<string, Diagnostico>): Promise<Map<string, PerfilLido>> {
+  if (modoDemonstracao()) return new Map(clientes.map((c) => [c.id, perfilDemonstracao(c, diagnosticos.get(c.id))]));
+  const sb = await supabaseServidor();
+  const { data, error } = await sb.from("perfis_leitura").select("cliente_id,lido_em,dados");
+  if (error) {
+    // Os perfis são um complemento: se a leitura falhar, a home segue com os cartões sem o perfil
+    console.error("perfis_leitura:", error.message);
+    return new Map();
+  }
+  return new Map(
+    (data ?? []).map((r) => [r.cliente_id as string, { lido_em: r.lido_em as string, dados: normalizarPerfil(r.dados) } satisfies PerfilLido]),
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Diretrizes, serviços, imagens e conteúdo (só com o Supabase conectado)
 // ---------------------------------------------------------------------------
