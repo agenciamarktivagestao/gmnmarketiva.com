@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fase } from "./Fase";
 import { ItemPendencia } from "./ItemPendencia";
+import { AvisoEspelho } from "./AvisoEspelho";
 import { GbpCartao } from "./GbpCartao";
 import { Estrelas } from "./PreviaGoogle";
 import { SeloConferencia } from "./SeloConferencia";
@@ -138,6 +139,7 @@ export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, evento
             "A prévia aparece depois que a rotina ler este perfil."
           )}
         </p>
+        <AvisoEspelho clienteId={cliente.id} perfil={perfil} />
       </aside>
 
       <div className="perfil-secoes">

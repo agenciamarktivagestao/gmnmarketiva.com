@@ -1,41 +1,103 @@
 // Busca o perfil do cliente direto no Google (pela conta que ele autorizou) e guarda o resultado por um dia.
-// Se a busca falhar, devolve null e o painel segue com a última leitura guardada.
-import { unstable_cache } from "next/cache";
-import { clienteComposio, lerLocalGoogle, lerMidiasGoogle } from "./gbp-composio.ts";
-import { fotosDoGoogle, idDoLocal, type LocalGoogle } from "./espelho-gbp.ts";
+// O local é o essencial: se ele falha, nada é guardado e o painel mostra a última leitura salva.
+// Fotos, atributos e avaliações são opcionais: se uma falha, o resto segue e a parte que falhou aparece como aviso.
+import { unstable_cache, updateTag } from "next/cache";
+import { clienteComposio, lerAtributosGoogle, lerAvaliacoesGoogle, lerLocalGoogle, lerMidiasGoogle } from "./gbp-composio.ts";
+import {
+  atributosDoGoogle,
+  avaliacoesDoGoogle,
+  etiquetaDoEspelho,
+  fotosDoGoogle,
+  idDoLocal,
+  notaDoGoogle,
+  type ExtrasGoogle,
+  type LocalGoogle,
+} from "./espelho-gbp.ts";
 import { nomeDoLocal } from "./gbp-escrita.ts";
 import type { FotoPerfil } from "./perfil.ts";
 
-export type Espelho = { local: LocalGoogle; fotos: FotoPerfil[]; espelhado_em: string };
+export type Espelho = {
+  local: LocalGoogle;
+  fotos: FotoPerfil[] | null;
+  extras: ExtrasGoogle;
+  // Partes que o Google não respondeu nesta leitura (o painel mostra a última leitura guardada delas)
+  falhas: string[];
+  espelhado_em: string;
+};
+
+// Resultado para quem chama: sem conexão (nada a espelhar), falha total ou espelho pronto
+export type ResultadoEspelho = { tipo: "sem_conexao" } | { tipo: "falhou" } | { tipo: "ok"; espelho: Espelho };
 
 // Um dia: dentro do limite de cache que o Google permite para o conteúdo, e suficiente para o painel
 const REVALIDAR_SEGUNDOS = 60 * 60 * 24;
+// v2: a leitura passou a trazer descrição, serviços, atributos e avaliações. A v1 fica para trás sem ser usada.
+const CHAVE_CACHE = "espelho-gbp-v2";
 
 async function lerEspelhoNoGoogle(conexaoId: string, conta: string, gbpLocation: string): Promise<Espelho> {
   const localId = idDoLocal(gbpLocation);
   const nome = nomeDoLocal(conta, gbpLocation);
   if (!localId || !nome) throw new Error("Cliente sem local válido no Google");
   const composio = clienteComposio();
-  const [local, midias] = await Promise.all([
+  const falhas: string[] = [];
+  const [local, midias, atributos, avaliacoes] = await Promise.all([
     lerLocalGoogle(composio, conexaoId, localId),
-    lerMidiasGoogle(composio, conexaoId, nome),
+    lerMidiasGoogle(composio, conexaoId, nome).catch(() => {
+      falhas.push("fotos");
+      return null;
+    }),
+    lerAtributosGoogle(composio, conexaoId, localId).catch(() => {
+      falhas.push("atributos e links");
+      return null;
+    }),
+    lerAvaliacoesGoogle(composio, conexaoId, nome).catch(() => {
+      falhas.push("avaliações");
+      return null;
+    }),
   ]);
   const agora = Date.now();
-  return { local, fotos: fotosDoGoogle(midias, agora), espelhado_em: new Date(agora).toISOString() };
+  const extras: ExtrasGoogle = {};
+  if (atributos) Object.assign(extras, atributosDoGoogle(atributos));
+  if (avaliacoes) {
+    extras.avaliacoes = avaliacoesDoGoogle(avaliacoes.reviews, agora);
+    extras.nota = notaDoGoogle(avaliacoes.media);
+    extras.total_avaliacoes = avaliacoes.total;
+  }
+  return {
+    local,
+    fotos: midias ? fotosDoGoogle(midias, agora) : null,
+    extras,
+    falhas,
+    espelhado_em: new Date(agora).toISOString(),
+  };
 }
 
-// Se a função lançar erro, nada é guardado: a próxima carga tenta de novo
-const lerEspelhoCacheado = unstable_cache(lerEspelhoNoGoogle, ["espelho-gbp-v1"], {
-  revalidate: REVALIDAR_SEGUNDOS,
-  tags: ["espelho-gbp"],
-});
+// Cada cliente tem o próprio cache, com a etiqueta dele: o botão "atualizar agora" refaz só o cliente aberto.
+// Se a função lançar erro, nada é guardado: a próxima carga tenta de novo.
+const cachesPorCliente = new Map<string, typeof lerEspelhoNoGoogle>();
+function cacheDoCliente(conexaoId: string): typeof lerEspelhoNoGoogle {
+  let cache = cachesPorCliente.get(conexaoId);
+  if (!cache) {
+    cache = unstable_cache(lerEspelhoNoGoogle, [CHAVE_CACHE, conexaoId], {
+      revalidate: REVALIDAR_SEGUNDOS,
+      tags: ["espelho-gbp", etiquetaDoEspelho(conexaoId)],
+    });
+    cachesPorCliente.set(conexaoId, cache);
+  }
+  return cache;
+}
 
-export async function espelhoDoGoogle(conexaoId: string, conta: string | null, gbpLocation: string | null): Promise<Espelho | null> {
-  if (!conta || !gbpLocation) return null;
+export async function espelhoDoGoogle(conexaoId: string | null, conta: string | null, gbpLocation: string | null): Promise<ResultadoEspelho> {
+  if (!conexaoId || !conta || !gbpLocation) return { tipo: "sem_conexao" };
   try {
-    return await lerEspelhoCacheado(conexaoId, conta, gbpLocation);
+    return { tipo: "ok", espelho: await cacheDoCliente(conexaoId)(conexaoId, conta, gbpLocation) };
   } catch (e) {
     console.error("espelho do Google:", e instanceof Error ? e.message : e);
-    return null;
+    return { tipo: "falhou" };
   }
+}
+
+// Esquece a leitura guardada de um cliente: a próxima carga do painel refaz a leitura no Google.
+// Só pode ser chamada numa Server Action, com o usuário já conferido.
+export function esquecerEspelhoDoCliente(conexaoId: string): void {
+  updateTag(etiquetaDoEspelho(conexaoId));
 }

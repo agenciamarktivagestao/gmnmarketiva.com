@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { AvisoEspelho } from "@/components/AvisoEspelho";
 import { DashboardCliente, type Panorama } from "@/components/DashboardCliente";
 import { estadoConferencia } from "@/lib/conferencia";
 import { contarPorGrupo } from "@/lib/semana";
@@ -117,5 +118,10 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
     otimizacao,
   };
 
-  return <DashboardCliente {...panorama} />;
+  return (
+    <>
+      <AvisoEspelho clienteId={cliente.id} perfil={perfil} />
+      <DashboardCliente {...panorama} />
+    </>
+  );
 }

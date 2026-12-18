@@ -1510,6 +1510,32 @@ a.faixa-numero:hover {
   color: #fff;
   font-weight: 650;
 }
+/* Espelho do Google: aviso quando o Google não respondeu, e o botão de atualizar agora */
+.aviso-espelho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.6rem;
+}
+.aviso-espelho p {
+  margin: 0;
+}
+.aviso-espelho-alerta {
+  border-left-color: var(--alerta);
+  background: color-mix(in srgb, var(--alerta) 12%, transparent);
+}
+.atualizar-espelho {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.atualizar-espelho-erro {
+  color: var(--alerta);
+  font-size: 0.85rem;
+}
 .aviso-novidades {
   display: flex;
   flex-wrap: wrap;

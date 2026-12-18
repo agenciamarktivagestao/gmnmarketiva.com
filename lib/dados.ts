@@ -11,7 +11,7 @@ import { kindDemonstracao } from "./kinds";
 import { normalizarMudancas } from "./mudancas";
 import { normalizarPerfil } from "./perfil";
 import { espelharPerfil } from "./espelho-gbp.ts";
-import { espelhoDoGoogle, type Espelho } from "./espelho-gbp-cache.ts";
+import { espelhoDoGoogle, type ResultadoEspelho } from "./espelho-gbp-cache.ts";
 import { lerPosicoes } from "./ranking";
 import type { AvaliacoesDoDia } from "./resultados";
 import type { Medicao } from "./ranking";
@@ -397,12 +397,19 @@ export const contarNovidadesNaoVistas = cache(async (email: string): Promise<num
   }
 });
 
-// A última leitura do perfil do Google de um cliente (null = a rotina ainda não gravou)
-// Junta a última leitura guardada com o espelho do Google. Com espelho, os dados do local e as fotos vêm do Google agora.
-function montarPerfil(guardado: PerfilLido | null, espelho: Espelho | null): PerfilLido | null {
-  if (!espelho) return guardado;
+// Junta a última leitura guardada com o espelho do Google. Com espelho, o que o Google respondeu agora vem na frente;
+// o que ele não respondeu fica com a leitura guardada e aparece como aviso. Sem a leitura guardada e sem Google: null.
+function montarPerfil(guardado: PerfilLido | null, resultado: ResultadoEspelho): PerfilLido | null {
+  if (resultado.tipo === "sem_conexao") return guardado;
+  if (resultado.tipo === "falhou") return guardado ? { ...guardado, fonte: "guardado" } : null;
+  const { espelho } = resultado;
   const base = guardado?.dados ?? normalizarPerfil({});
-  return { lido_em: espelho.espelhado_em, dados: espelharPerfil(base, espelho.local, espelho.fotos) };
+  return {
+    lido_em: espelho.espelhado_em,
+    dados: espelharPerfil(base, espelho.local, espelho.fotos, espelho.extras),
+    fonte: espelho.falhas.length > 0 ? "google-parcial" : "google",
+    falhas: espelho.falhas,
+  };
 }
 
 export async function lerPerfil(cliente: Cliente, diagnostico?: Diagnostico): Promise<PerfilLido | null> {
@@ -417,8 +424,12 @@ export async function lerPerfil(cliente: Cliente, diagnostico?: Diagnostico): Pr
     console.error("perfis_leitura:", error.message);
   }
   const guardado = data ? { lido_em: data.lido_em as string, dados: normalizarPerfil(data.dados) } : null;
-  const espelho = conexao ? await espelhoDoGoogle(conexao.composio_conexao_id as string, conexao.conta_gbp as string | null, cliente.gbp_location) : null;
-  return montarPerfil(guardado, espelho);
+  const resultado = await espelhoDoGoogle(
+    (conexao?.composio_conexao_id as string | undefined) ?? null,
+    (conexao?.conta_gbp as string | null | undefined) ?? null,
+    cliente.gbp_location,
+  );
+  return montarPerfil(guardado, resultado);
 }
 
 // O perfil de cada cliente, de uma vez (a home mostra todos). Na demonstração, um perfil inventado por cliente.
@@ -439,8 +450,12 @@ export async function listarPerfisLidos(clientes: Cliente[], diagnosticos: Map<s
   const perfis = await Promise.all(
     clientes.map(async (c) => {
       const con = conexaoDe.get(c.id);
-      const espelho = con ? await espelhoDoGoogle(con.composio_conexao_id as string, con.conta_gbp as string | null, c.gbp_location) : null;
-      return [c.id, montarPerfil(guardados.get(c.id) ?? null, espelho)] as const;
+      const resultado = await espelhoDoGoogle(
+        (con?.composio_conexao_id as string | undefined) ?? null,
+        (con?.conta_gbp as string | null | undefined) ?? null,
+        c.gbp_location,
+      );
+      return [c.id, montarPerfil(guardados.get(c.id) ?? null, resultado)] as const;
     }),
   );
   return new Map(perfis.filter((p): p is readonly [string, PerfilLido] => p[1] !== null));

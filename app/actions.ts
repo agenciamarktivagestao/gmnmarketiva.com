@@ -10,6 +10,7 @@ import type { Resultado } from "@/lib/acoes-tipos";
 import { conferirEntrada, conferirEscolha, type Conferida, type Resposta } from "@/lib/respostas";
 import { DESFECHO_RESPOSTA, DESFECHO_TROCA, limparDesfecho } from "@/lib/avaliacoes-ruins";
 import { conferirNumeros, eClientePadrao } from "@/lib/rotina";
+import { esquecerEspelhoDoCliente } from "@/lib/espelho-gbp-cache";
 import type { PayloadApprove, PayloadChoose, PayloadInput } from "@/lib/tipos";
 
 const DEMO: Resultado = { erro: "Modo demonstração: conecte o Supabase para salvar." };
@@ -20,6 +21,21 @@ const PAPEIS = ["admin", "editor", "leitura"] as const;
 
 function atualizar() {
   revalidatePath("/", "layout");
+}
+
+// Atualizar agora: esquece a leitura guardada deste cliente e refaz a leitura no Google na próxima carga.
+// Só grava no cache do espelho. Não altera nada no Google.
+export async function atualizarEspelhoAgora(clienteId: string): Promise<Resultado> {
+  if (modoDemonstracao()) return DEMO;
+  if (!/^[0-9a-f-]{36}$/i.test(clienteId)) return { erro: "Cliente inválido." };
+  const sb = await supabaseServidor();
+  const { data: usuario } = await sb.auth.getUser();
+  if (!usuario.user) return { erro: "Entre no painel para atualizar." };
+  const { data: conexao } = await sb.from("gbp_conexoes").select("composio_conexao_id").eq("cliente_id", clienteId).maybeSingle();
+  if (!conexao?.composio_conexao_id) return { erro: "Este cliente ainda não tem a conta do Google conectada." };
+  esquecerEspelhoDoCliente(conexao.composio_conexao_id as string);
+  atualizar();
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------

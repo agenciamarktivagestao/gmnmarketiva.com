@@ -1,16 +1,38 @@
 // Espelho do perfil do Google: converte o que a API devolve (lido ao vivo pelo Composio) para o formato do painel.
 // Sem imports de runtime: os testes rodam direto no Node.
-import type { DadosPerfil, DiaSemana, FotoPerfil, Periodo } from "./perfil.ts";
+import type { AvaliacaoPerfil, DadosPerfil, DiaSemana, FotoPerfil, Periodo } from "./perfil.ts";
 
 export const SLUG_LOCAL_GOOGLE = "GOOGLE_BUSINESS_PROFILE_GET_LOCATION";
 export const SLUG_MIDIAS_GOOGLE = "GOOGLE_BUSINESS_PROFILE_GET_MEDIA";
-// Campos que a API aceita nesta conexão. profile, metadata e attributes são recusados pelo Google.
-export const CAMPOS_LOCAL_GOOGLE = "name,title,storefrontAddress,phoneNumbers,websiteUri,categories,regularHours";
+export const SLUG_ATRIBUTOS_GOOGLE = "GOOGLE_BUSINESS_PROFILE_GET_LOCATION_ATTRIBUTES";
+export const SLUG_AVALIACOES_GOOGLE = "GOOGLE_BUSINESS_PROFILE_GET_REVIEWS";
+// Campos que a API aceita nesta conexão. Testado: profile e serviceItems funcionam junto com os básicos.
+// metadata e attributes são recusados aqui; os atributos vêm de GET_LOCATION_ATTRIBUTES.
+export const CAMPOS_LOCAL_GOOGLE = "name,title,storefrontAddress,phoneNumbers,websiteUri,categories,regularHours,profile,serviceItems";
 // Fotos comuns só entram se foram enviadas nesta janela. A capa entra sempre.
 export const JANELA_FOTOS_DIAS = 30;
+// Avaliações: o painel mostra as recebidas nesta janela; nota e total vêm do perfil inteiro.
+export const JANELA_AVALIACOES_DIAS = 30;
+
+// Rótulos dos atributos marcados como "sim". Os nomes são do painel; ids que não estão aqui aparecem como o próprio id.
+const ROTULO_ATRIBUTO: Record<string, string> = {
+  has_wheelchair_accessible_entrance: "Entrada acessível para cadeirante",
+  has_wheelchair_accessible_restroom: "Banheiro acessível para cadeirante",
+  has_wheelchair_accessible_seating: "Assentos acessíveis para cadeirante",
+  has_restroom: "Banheiro",
+  has_restroom_unisex: "Banheiro unissex",
+  has_lactation_space: "Espaço para amamentação",
+  has_onsite_services: "Serviços no local",
+  requires_appointments: "Atendimento com hora marcada",
+  welcomes_lgbtq: "Acolhe o público LGBTQIA+",
+  is_transgender_safespace: "Espaço seguro para pessoas trans",
+  has_free_wifi: "Wi-Fi grátis",
+};
+const ROTULO_VALOR: Record<string, string> = { portuguese_spoken: "Fala português" };
 
 type Horario = { hours?: number; minutes?: number };
 export type PeriodoGoogle = { openDay?: string; closeDay?: string; openTime?: Horario; closeTime?: Horario };
+type TipoDeServico = { displayName?: string | null; serviceTypeId?: string | null };
 
 // Campos do local como a conexão do Composio devolve (nomes em snake_case, endereço e categorias em camelCase)
 export type LocalGoogle = {
@@ -19,10 +41,15 @@ export type LocalGoogle = {
   phone_numbers?: { primaryPhone?: string | null } | null;
   website_uri?: string | null;
   categories?: {
-    primaryCategory?: { displayName?: string | null } | null;
-    additionalCategories?: { displayName?: string | null }[] | null;
+    primaryCategory?: { displayName?: string | null; serviceTypes?: TipoDeServico[] | null } | null;
+    additionalCategories?: { displayName?: string | null; serviceTypes?: TipoDeServico[] | null }[] | null;
   } | null;
   regular_hours?: { periods?: PeriodoGoogle[] | null } | null;
+  profile?: { description?: string | null } | null;
+  service_items?: {
+    structuredServiceItem?: { serviceTypeId?: string | null } | null;
+    freeFormServiceItem?: { label?: { displayName?: string | null } | null } | null;
+  }[] | null;
 };
 
 export type MidiaGoogle = {
@@ -31,6 +58,34 @@ export type MidiaGoogle = {
   media_format?: string | null;
   location_association?: { category?: string | null } | null;
   dimensions?: { width_pixels?: number | null; height_pixels?: number | null } | null;
+};
+
+export type AtributoGoogle = {
+  name?: string | null;
+  value_type?: string | null;
+  values?: boolean[] | null;
+  repeated_enum_value?: { set_values?: string[] | null } | null;
+  uri_values?: { uri?: string | null }[] | null;
+};
+
+export type AvaliacaoGoogle = {
+  review_id?: string | null;
+  name?: string | null;
+  comment?: string | null;
+  create_time?: string | null;
+  update_time?: string | null;
+  star_rating?: string | null;
+  reviewer?: { display_name?: string | null; is_anonymous?: boolean | null } | null;
+  review_reply?: { comment?: string | null; create_time?: string | null; update_time?: string | null } | null;
+};
+
+// O que o Google devolve além do local e das fotos. Cada parte entra só se foi lida nesta rodada.
+export type ExtrasGoogle = {
+  atributos?: string[];
+  links?: Record<string, string>;
+  avaliacoes?: AvaliacaoPerfil[];
+  nota?: number | null;
+  total_avaliacoes?: number;
 };
 
 const DIAS: Record<string, DiaSemana> = {
@@ -42,10 +97,20 @@ const DIAS: Record<string, DiaSemana> = {
   SATURDAY: "sab",
   SUNDAY: "dom",
 };
+const ESTRELAS: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const hhmm = (h?: Horario): string | null => (h && typeof h.hours === "number" ? `${pad(h.hours)}:${pad(h.minutes ?? 0)}` : null);
 const tempo = (texto: string) => Date.parse(texto) || 0;
+// Data no fuso de Brasília (AAAA-MM-DD), para uma avaliação de madrugada não cair no dia anterior
+const dataBrasil = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+const rotuloDeId = (id: string) => {
+  const texto = id.replace(/_/g, " ").trim();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
+
+// Chave do cache de um cliente. O botão "atualizar agora" invalida só esta.
+export const etiquetaDoEspelho = (conexaoId: string) => `espelho-gbp:${conexaoId}`;
 
 // "locations/123" a partir de clientes.gbp_location (aceita também o nome completo accounts/…/locations/123)
 export function idDoLocal(gbpLocation: string | null): string | null {
@@ -79,6 +144,77 @@ export function categoriasDoGoogle(c: LocalGoogle["categories"]): { categoria: s
     categoria: c?.primaryCategory?.displayName?.trim() || null,
     extras: (c?.additionalCategories ?? []).map((x) => x.displayName?.trim() ?? "").filter(Boolean),
   };
+}
+
+// A descrição vem do campo profile. Campo ausente na resposta: mantém o guardado. Campo vazio: o Google não tem descrição.
+export function descricaoDoGoogle(local: LocalGoogle): string | undefined {
+  if (local.profile === undefined) return undefined;
+  return local.profile?.description?.trim() ?? "";
+}
+
+// Serviços: os de tipo padrão ganham o nome da própria categoria do Google; os livres usam o nome que o cliente escreveu.
+// Um tipo padrão que a categoria não nomeia fica de fora, em vez de aparecer com um id técnico.
+export function servicosDoGoogle(local: LocalGoogle): string[] | undefined {
+  if (local.service_items === undefined) return undefined;
+  const nomesDosTipos = new Map<string, string>();
+  for (const cat of [local.categories?.primaryCategory, ...(local.categories?.additionalCategories ?? [])]) {
+    for (const tipo of cat?.serviceTypes ?? []) {
+      if (tipo.serviceTypeId && tipo.displayName) nomesDosTipos.set(tipo.serviceTypeId, tipo.displayName.trim());
+    }
+  }
+  const nomes: string[] = [];
+  for (const item of local.service_items ?? []) {
+    const livre = item.freeFormServiceItem?.label?.displayName?.trim();
+    const padrao = nomesDosTipos.get(item.structuredServiceItem?.serviceTypeId ?? "");
+    const nome = livre || padrao;
+    if (nome) nomes.push(nome);
+  }
+  return [...new Set(nomes)];
+}
+
+// Atributos marcados como "sim" (BOOL verdadeiro e enums marcados) e os links de redes e agendamento (campos URL)
+export function atributosDoGoogle(atributos: AtributoGoogle[]): { atributos: string[]; links: Record<string, string> } {
+  const marcados: string[] = [];
+  const links: Record<string, string> = {};
+  for (const a of atributos) {
+    const id = (a.name ?? "").replace(/^attributes\//, "");
+    if (!id) continue;
+    if (a.value_type === "URL") {
+      const uri = a.uri_values?.[0]?.uri?.trim();
+      if (uri && /^https?:\/\//.test(uri)) links[id.replace(/^url_/, "")] = uri;
+    } else if (a.value_type === "REPEATED_ENUM") {
+      for (const valor of a.repeated_enum_value?.set_values ?? []) marcados.push(ROTULO_VALOR[valor] ?? rotuloDeId(valor));
+    } else if (a.value_type === "BOOL" && a.values?.[0] === true) {
+      marcados.push(ROTULO_ATRIBUTO[id] ?? rotuloDeId(id));
+    }
+  }
+  return { atributos: [...new Set(marcados)], links };
+}
+
+// Nota com uma casa decimal, como o painel mostra. Sem avaliações, não há nota.
+export function notaDoGoogle(media: number | null | undefined): number | null {
+  return typeof media === "number" && media > 0 ? Math.round(media * 10) / 10 : null;
+}
+
+// Avaliações criadas dentro da janela, da mais recente para a mais antiga. A resposta do dono entra junto, se existir.
+export function avaliacoesDoGoogle(reviews: AvaliacaoGoogle[], agoraMs: number, janelaDias = JANELA_AVALIACOES_DIAS): AvaliacaoPerfil[] {
+  const corte = agoraMs - janelaDias * 86_400_000;
+  return reviews
+    .filter((r) => tempo(r.create_time ?? "") >= corte)
+    .sort((a, b) => tempo(b.create_time ?? "") - tempo(a.create_time ?? ""))
+    .map((r) => {
+      const resposta = r.review_reply?.comment?.trim() || null;
+      const quandoResposta = r.review_reply?.update_time ?? r.review_reply?.create_time ?? null;
+      return {
+        id: r.review_id ?? r.name?.split("/").pop() ?? "",
+        autor: r.reviewer?.is_anonymous ? "Anônimo" : r.reviewer?.display_name?.trim() || "Anônimo",
+        estrelas: ESTRELAS[r.star_rating ?? ""] ?? 0,
+        texto: r.comment?.trim() ?? "",
+        data: dataBrasil(r.create_time ?? ""),
+        resposta,
+        resposta_em: resposta && quandoResposta ? dataBrasil(quandoResposta) : null,
+      };
+    });
 }
 
 // O Google devolve o endereço da imagem com um tamanho no fim (=s0 é o original). Trocamos pelo tamanho que o painel usa.
@@ -116,9 +252,14 @@ export function fotosDoGoogle(midias: MidiaGoogle[], agoraMs: number, janelaDias
     .slice(0, 80);
 }
 
-// O que o Google responde ao vivo substitui os campos do local e as fotos. Descrição, serviços, atributos,
-// avaliações e posts continuam vindo da leitura guardada, porque a API não os devolve nesta conexão.
-export function espelharPerfil(base: DadosPerfil, local: LocalGoogle | null, fotos: FotoPerfil[] | null): DadosPerfil {
+// O que o Google responde ao vivo substitui o que o painel guardava. Campo que não foi lido nesta rodada
+// (extras nulo ou sem a chave) fica com a leitura guardada. Posts continuam vindo da leitura guardada.
+export function espelharPerfil(
+  base: DadosPerfil,
+  local: LocalGoogle | null,
+  fotos: FotoPerfil[] | null,
+  extras: ExtrasGoogle | null = null,
+): DadosPerfil {
   const saida: DadosPerfil = { ...base };
   if (local) {
     const cats = categoriasDoGoogle(local.categories);
@@ -129,7 +270,21 @@ export function espelharPerfil(base: DadosPerfil, local: LocalGoogle | null, fot
     saida.telefone = local.phone_numbers?.primaryPhone?.trim() || null;
     saida.site = local.website_uri?.trim() || null;
     saida.horario = horarioDoGoogle(local.regular_hours?.periods);
+    const descricao = descricaoDoGoogle(local);
+    if (descricao !== undefined) saida.descricao = descricao;
+    const servicos = servicosDoGoogle(local);
+    if (servicos !== undefined) saida.servicos = servicos;
   }
   if (fotos) saida.fotos = fotos;
+  if (extras) {
+    if (extras.atributos !== undefined) {
+      saida.atributos = extras.atributos;
+      saida.atributos_total = extras.atributos.length;
+    }
+    if (extras.links !== undefined) saida.links = extras.links;
+    if (extras.avaliacoes !== undefined) saida.avaliacoes = extras.avaliacoes;
+    if (extras.nota !== undefined) saida.nota = extras.nota;
+    if (extras.total_avaliacoes !== undefined) saida.total_avaliacoes = extras.total_avaliacoes;
+  }
   return saida;
 }

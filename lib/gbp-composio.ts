@@ -2,7 +2,17 @@
 // que o cliente autorizou; aqui só montamos a chamada e convertemos a resposta para as colunas do banco.
 import { Composio } from "@composio/core";
 import { METRICAS_GBP, type DiaGbp, type IntervaloDatas, type MetricaGbp } from "./gbp.ts";
-import { CAMPOS_LOCAL_GOOGLE, SLUG_LOCAL_GOOGLE, SLUG_MIDIAS_GOOGLE, type LocalGoogle, type MidiaGoogle } from "./espelho-gbp.ts";
+import {
+  CAMPOS_LOCAL_GOOGLE,
+  SLUG_ATRIBUTOS_GOOGLE,
+  SLUG_AVALIACOES_GOOGLE,
+  SLUG_LOCAL_GOOGLE,
+  SLUG_MIDIAS_GOOGLE,
+  type AtributoGoogle,
+  type AvaliacaoGoogle,
+  type LocalGoogle,
+  type MidiaGoogle,
+} from "./espelho-gbp.ts";
 
 export const SLUG_METRICAS_DIARIAS = "GOOGLE_BUSINESS_PROFILE_GET_DAILY_METRICS";
 
@@ -104,4 +114,30 @@ export async function lerMidiasGoogle(composio: Composio, connectedAccountId: st
   if (!r.successful) throw new Error(`Composio recusou a leitura das mídias: ${r.error ?? "erro sem detalhe"}`);
   const dados = r.data as { media_items?: MidiaGoogle[] | null };
   return dados.media_items ?? [];
+}
+
+// Atributos marcados pelo cliente (fonte MERCHANT, a mesma que o painel mostra). Só leitura.
+export async function lerAtributosGoogle(composio: Composio, connectedAccountId: string, localId: string): Promise<AtributoGoogle[]> {
+  const r = await composio.tools.execute(SLUG_ATRIBUTOS_GOOGLE, {
+    connectedAccountId,
+    arguments: { location_name: localId, source: "MERCHANT" },
+  });
+  if (!r.successful || !r.data) throw new Error(`Composio recusou a leitura dos atributos: ${r.error ?? "resposta vazia"}`);
+  const dados = r.data as { attributes?: AtributoGoogle[] | null };
+  return dados.attributes ?? [];
+}
+
+// Primeira página das avaliações (até 50, as mais recentes), com a média e o total do perfil. Só leitura.
+export async function lerAvaliacoesGoogle(
+  composio: Composio,
+  connectedAccountId: string,
+  nomeLocal: string,
+): Promise<{ reviews: AvaliacaoGoogle[]; media: number | null; total: number }> {
+  const r = await composio.tools.execute(SLUG_AVALIACOES_GOOGLE, {
+    connectedAccountId,
+    arguments: { location_name: nomeLocal, page_size: 50, order_by: "updateTime desc" },
+  });
+  if (!r.successful || !r.data) throw new Error(`Composio recusou a leitura das avaliações: ${r.error ?? "resposta vazia"}`);
+  const dados = r.data as { reviews?: AvaliacaoGoogle[] | null; average_rating?: number | null; total_review_count?: number | null };
+  return { reviews: dados.reviews ?? [], media: dados.average_rating ?? null, total: dados.total_review_count ?? 0 };
 }

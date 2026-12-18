@@ -48,7 +48,14 @@ export type DadosPerfil = {
   posts: PostPerfil[];
 };
 
-export type PerfilLido = { lido_em: string; dados: DadosPerfil; demonstracao?: boolean };
+// fonte: "google" = tudo lido do Google agora; "google-parcial" = parte não respondeu (ver falhas); "guardado" = Google não respondeu, mostra a última leitura salva
+export type PerfilLido = {
+  lido_em: string;
+  dados: DadosPerfil;
+  demonstracao?: boolean;
+  fonte?: "google" | "google-parcial" | "guardado";
+  falhas?: string[];
+};
 
 // ---------------------------------------------------------------------------
 // Leitura segura: a rotina pode gravar só uma parte dos campos
@@ -210,5 +217,6 @@ export const NOME_LINK: Record<string, string> = {
   facebook: "Facebook",
   whatsapp: "WhatsApp",
   linkedin: "LinkedIn",
+  tiktok: "TikTok",
   appointment: "Agendamento",
 };

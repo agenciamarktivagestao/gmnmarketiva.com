@@ -1,6 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoriasDoGoogle, enderecoDoGoogle, espelharPerfil, fotosDoGoogle, horarioDoGoogle, idDoLocal, urlDaFoto, type LocalGoogle, type MidiaGoogle } from "./espelho-gbp.ts";
+import {
+  atributosDoGoogle,
+  avaliacoesDoGoogle,
+  categoriasDoGoogle,
+  descricaoDoGoogle,
+  enderecoDoGoogle,
+  espelharPerfil,
+  etiquetaDoEspelho,
+  fotosDoGoogle,
+  horarioDoGoogle,
+  idDoLocal,
+  notaDoGoogle,
+  servicosDoGoogle,
+  urlDaFoto,
+  type AvaliacaoGoogle,
+  type LocalGoogle,
+  type MidiaGoogle,
+} from "./espelho-gbp.ts";
 import { normalizarPerfil, type DadosPerfil } from "./perfil.ts";
 
 // Resposta real do Google para a Clínica Dentária Central Norte (campos que o espelho usa)
@@ -105,4 +122,108 @@ test("espelharPerfil com horário vazio no Google esvazia o horário, sem voltar
   const guardado = normalizarPerfil({ horario: [{ dia: "seg", abre: "09:00", fecha: "18:00" }] });
   const perfil = espelharPerfil(guardado, { ...CLINICA, regular_hours: null }, null);
   assert.deepEqual(perfil.horario, []);
+});
+
+test("descricaoDoGoogle lê a descrição; campo ausente mantém o guardado; sem descrição vira vazio", () => {
+  assert.equal(descricaoDoGoogle({ profile: { description: "  Texto do Google.  " } }), "Texto do Google.");
+  assert.equal(descricaoDoGoogle({ profile: null }), "");
+  assert.equal(descricaoDoGoogle({}), undefined);
+});
+
+test("servicosDoGoogle dá o nome da categoria aos tipos padrão e usa o texto escrito nos livres", () => {
+  const local: LocalGoogle = {
+    categories: {
+      primaryCategory: {
+        displayName: "Clínica odontológica",
+        serviceTypes: [{ serviceTypeId: "job_type_id:dental_implants", displayName: "Implantes dentários" }],
+      },
+    },
+    service_items: [
+      { structuredServiceItem: { serviceTypeId: "job_type_id:dental_implants" } },
+      { structuredServiceItem: { serviceTypeId: "job_type_id:sem_nome" } },
+      { freeFormServiceItem: { label: { displayName: "Harmonização Facial" } } },
+      { freeFormServiceItem: { label: { displayName: "Harmonização Facial" } } },
+    ],
+  };
+  assert.deepEqual(servicosDoGoogle(local), ["Implantes dentários", "Harmonização Facial"]);
+  assert.equal(servicosDoGoogle({}), undefined);
+  assert.deepEqual(servicosDoGoogle({ service_items: null }), []);
+});
+
+test("atributosDoGoogle lista só os marcados como sim e separa os links", () => {
+  const r = atributosDoGoogle([
+    { name: "attributes/has_wheelchair_accessible_entrance", value_type: "BOOL", values: [true] },
+    { name: "attributes/has_restroom", value_type: "BOOL", values: [false] },
+    { name: "attributes/has_free_wifi", value_type: "BOOL", values: [true] },
+    { name: "attributes/has_secret_thing", value_type: "BOOL", values: [true] },
+    { name: "attributes/url_instagram", value_type: "URL", uri_values: [{ uri: "https://instagram.com/clinicacentralnorte/" }] },
+    { name: "attributes/url_appointment", value_type: "URL", uri_values: [{ uri: "ftp://nao-entra" }] },
+    { name: "attributes/languages_spoken", value_type: "REPEATED_ENUM", repeated_enum_value: { set_values: ["portuguese_spoken"], unset_values: [] } },
+  ]);
+  assert.deepEqual(r.atributos, ["Entrada acessível para cadeirante", "Wi-Fi grátis", "Has secret thing", "Fala português"]);
+  assert.deepEqual(r.links, { instagram: "https://instagram.com/clinicacentralnorte/" });
+});
+
+test("notaDoGoogle arredonda para uma casa e não mostra nota sem avaliações", () => {
+  assert.equal(notaDoGoogle(4.900000095367432), 4.9);
+  assert.equal(notaDoGoogle(4.96), 5);
+  assert.equal(notaDoGoogle(0), null);
+  assert.equal(notaDoGoogle(undefined), null);
+});
+
+test("avaliacoesDoGoogle guarda só a janela, da mais recente, com a resposta do dono e a data de Brasília", () => {
+  const reviews: AvaliacaoGoogle[] = [
+    { review_id: "a", create_time: "2026-12-11T17:42:29.657016Z", comment: "Esse lente atendimento", star_rating: "FIVE", reviewer: { display_name: "Alex" }, review_reply: null },
+    {
+      review_id: "b",
+      create_time: "2026-12-14T02:30:00Z",
+      comment: null,
+      star_rating: "THREE",
+      reviewer: { display_name: "  priscila  " },
+      review_reply: { comment: "Obrigado!", update_time: "2026-12-15T13:00:00Z" },
+    },
+    { review_id: "antiga", create_time: "2026-10-01T10:00:00Z", comment: "fora da janela", star_rating: "ONE", reviewer: { display_name: "X" } },
+  ];
+  const agora = Date.parse("2026-12-18T12:00:00Z");
+  assert.deepEqual(avaliacoesDoGoogle(reviews, agora), [
+    { id: "b", autor: "priscila", estrelas: 3, texto: "", data: "2026-12-13", resposta: "Obrigado!", resposta_em: "2026-12-15" },
+    { id: "a", autor: "Alex", estrelas: 5, texto: "Esse lente atendimento", data: "2026-12-11", resposta: null, resposta_em: null },
+  ]);
+});
+
+test("espelharPerfil aplica o que o Google leu e mantém o guardado do que não foi lido", () => {
+  const guardado = normalizarPerfil({
+    descricao: "Guardada",
+    servicos: ["Antigo"],
+    atributos: ["Antigo"],
+    links: { facebook: "https://facebook.com/antigo" },
+    nota: 3,
+    total_avaliacoes: 1,
+  });
+  const local: LocalGoogle = { ...CLINICA, profile: { description: "Nova" }, service_items: [{ freeFormServiceItem: { label: { displayName: "Botox" } } }] };
+  const perfil = espelharPerfil(guardado, local, null, {
+    atributos: ["Banheiro"],
+    links: {},
+    avaliacoes: [],
+    nota: 4.9,
+    total_avaliacoes: 825,
+  });
+  assert.equal(perfil.descricao, "Nova");
+  assert.deepEqual(perfil.servicos, ["Botox"]);
+  assert.deepEqual(perfil.atributos, ["Banheiro"]);
+  assert.equal(perfil.atributos_total, 1);
+  assert.deepEqual(perfil.links, {});
+  assert.equal(perfil.nota, 4.9);
+  assert.equal(perfil.total_avaliacoes, 825);
+
+  // Sem o que o Google leu nesta rodada, tudo fica com o guardado
+  const sem = espelharPerfil(guardado, null, null, null);
+  assert.equal(sem.descricao, "Guardada");
+  assert.deepEqual(sem.servicos, ["Antigo"]);
+  assert.equal(sem.nota, 3);
+});
+
+test("etiquetaDoEspelho separa o cache de cada cliente", () => {
+  assert.equal(etiquetaDoEspelho("abc"), "espelho-gbp:abc");
+  assert.notEqual(etiquetaDoEspelho("abc"), etiquetaDoEspelho("def"));
 });
