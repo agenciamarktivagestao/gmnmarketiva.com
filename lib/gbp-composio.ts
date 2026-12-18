@@ -14,6 +14,9 @@ import {
   type MidiaGoogle,
 } from "./espelho-gbp.ts";
 
+// O Composio exige a versão do toolkit em chamadas manuais, e a versão não está fixada no código.
+// As leituras já foram conferidas na API atual, então pedem a versão corrente. As escritas (publicar resposta e foto)
+// não usam esta opção: continuam barradas pelo Composio até a versão ser fixada.
 export const SLUG_METRICAS_DIARIAS = "GOOGLE_BUSINESS_PROFILE_GET_DAILY_METRICS";
 
 // Cliente do Composio. A chave vem de COMPOSIO_API_KEY, cadastrada na Vercel; nunca fica no código.
@@ -89,6 +92,7 @@ export async function lerMetricasDiarias(
 ): Promise<DiaGbp[]> {
   const r = await composio.tools.execute(SLUG_METRICAS_DIARIAS, {
     connectedAccountId,
+    dangerouslySkipVersionCheck: true, // leitura (ver comentário acima)
     arguments: argumentosMetricas(locationName, intervalo),
   });
   if (!r.successful) throw new Error(`Composio recusou a leitura: ${r.error ?? "erro sem detalhe"}`);
@@ -99,6 +103,7 @@ export async function lerMetricasDiarias(
 export async function lerLocalGoogle(composio: Composio, connectedAccountId: string, localId: string): Promise<LocalGoogle> {
   const r = await composio.tools.execute(SLUG_LOCAL_GOOGLE, {
     connectedAccountId,
+    dangerouslySkipVersionCheck: true, // leitura (ver comentário acima)
     arguments: { location_name: localId, read_mask: CAMPOS_LOCAL_GOOGLE },
   });
   if (!r.successful) throw new Error(`Composio recusou a leitura do local: ${r.error ?? "erro sem detalhe"}`);
@@ -109,6 +114,7 @@ export async function lerLocalGoogle(composio: Composio, connectedAccountId: str
 export async function lerMidiasGoogle(composio: Composio, connectedAccountId: string, nomeLocal: string): Promise<MidiaGoogle[]> {
   const r = await composio.tools.execute(SLUG_MIDIAS_GOOGLE, {
     connectedAccountId,
+    dangerouslySkipVersionCheck: true, // leitura (ver comentário acima)
     arguments: { location_name: nomeLocal, source: "MERCHANT", page_size: 2500 },
   });
   if (!r.successful) throw new Error(`Composio recusou a leitura das mídias: ${r.error ?? "erro sem detalhe"}`);
@@ -120,6 +126,7 @@ export async function lerMidiasGoogle(composio: Composio, connectedAccountId: st
 export async function lerAtributosGoogle(composio: Composio, connectedAccountId: string, localId: string): Promise<AtributoGoogle[]> {
   const r = await composio.tools.execute(SLUG_ATRIBUTOS_GOOGLE, {
     connectedAccountId,
+    dangerouslySkipVersionCheck: true, // leitura (ver comentário acima)
     arguments: { location_name: localId, source: "MERCHANT" },
   });
   if (!r.successful || !r.data) throw new Error(`Composio recusou a leitura dos atributos: ${r.error ?? "resposta vazia"}`);
@@ -135,6 +142,7 @@ export async function lerAvaliacoesGoogle(
 ): Promise<{ reviews: AvaliacaoGoogle[]; media: number | null; total: number }> {
   const r = await composio.tools.execute(SLUG_AVALIACOES_GOOGLE, {
     connectedAccountId,
+    dangerouslySkipVersionCheck: true, // leitura (ver comentário acima)
     arguments: { location_name: nomeLocal, page_size: 50, order_by: "updateTime desc" },
   });
   if (!r.successful || !r.data) throw new Error(`Composio recusou a leitura das avaliações: ${r.error ?? "resposta vazia"}`);
