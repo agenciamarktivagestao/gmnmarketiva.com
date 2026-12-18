@@ -303,6 +303,16 @@ export function logoDoGoogle(midias: MidiaGoogle[]): string | null {
   return logo?.google_url ? urlDaFoto(logo.google_url, 300) : null;
 }
 
+// Texto do painel para a falha de leitura. A chave do Composio recusada derruba todos os clientes ao mesmo tempo,
+// então o aviso diz a causa em vez de repetir o erro técnico.
+export function motivoDaFalha(motivo: string): string {
+  if (/COMPOSIO_API_KEY não configurada/.test(motivo)) return "a COMPOSIO_API_KEY não está configurada na Vercel";
+  if (/invalid api key/i.test(motivo)) {
+    return "o Composio recusou a COMPOSIO_API_KEY. Troque o valor na Vercel (Production) e faça um novo deploy";
+  }
+  return motivo;
+}
+
 // Capa sempre; fachada e demais fotos só dentro da janela. A logo (PROFILE) e a foto de perfil não entram aqui.
 export function fotosDoGoogle(midias: MidiaGoogle[], agoraMs: number, janelaDias = JANELA_FOTOS_DIAS): FotoPerfil[] {
   const corte = agoraMs - janelaDias * 86_400_000;

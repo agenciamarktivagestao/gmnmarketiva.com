@@ -13,6 +13,7 @@ import type { Cliente } from "@/lib/tipos";
 export function CartaoConta({
   cliente,
   dados,
+  aoVivo = false,
   capaReserva = null,
   fotoReserva = null,
   nota = null,
@@ -23,6 +24,7 @@ export function CartaoConta({
 }: {
   cliente: Cliente;
   dados: DadosPerfil | null;
+  aoVivo?: boolean; // o Google respondeu nesta leitura: só então "sem capa" quer dizer que não há capa lá
   capaReserva?: string | null;
   fotoReserva?: string | null;
   nota?: { nota: number; total: number | null } | null;
@@ -47,7 +49,7 @@ export function CartaoConta({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={capa} alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : dados ? (
-          <span className="conta-capa-vazia conta-capa-texto">Sem capa no Google</span>
+          <span className="conta-capa-vazia conta-capa-texto">{aoVivo ? "Sem capa no Google" : "Capa não lida agora"}</span>
         ) : (
           <span className="conta-capa-vazia" aria-hidden="true" />
         )}
@@ -62,7 +64,7 @@ export function CartaoConta({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" loading="lazy" />
           ) : dados ? (
-            <span className="conta-logo-vazio">Sem logo</span>
+            <span className="conta-logo-vazio">{aoVivo ? "Sem logo" : "Logo não lida"}</span>
           ) : (
             iniciais(titulo)
           )}

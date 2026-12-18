@@ -10,6 +10,7 @@ import {
   fotosDoGoogle,
   idDoLocal,
   logoDoGoogle,
+  motivoDaFalha,
   notaDoGoogle,
   type ExtrasGoogle,
   type LocalGoogle,
@@ -31,8 +32,8 @@ export type ResultadoEspelho = { tipo: "sem_conexao" } | { tipo: "falhou"; motiv
 
 // Um dia: dentro do limite de cache que o Google permite para o conteúdo, e suficiente para o painel
 const REVALIDAR_SEGUNDOS = 60 * 60 * 24;
-// v2: a leitura passou a trazer descrição, serviços, atributos e avaliações. A v1 fica para trás sem ser usada.
-const CHAVE_CACHE = "espelho-gbp-v2";
+// v3: a leitura passou a trazer a logo (mídia PROFILE). Leituras v2 não têm logo: esta chave as deixa para trás.
+const CHAVE_CACHE = "espelho-gbp-v3";
 
 async function lerEspelhoNoGoogle(conexaoId: string, conta: string, gbpLocation: string): Promise<Espelho> {
   const localId = idDoLocal(gbpLocation);
@@ -96,7 +97,7 @@ export async function espelhoDoGoogle(conexaoId: string | null, conta: string | 
   } catch (e) {
     const motivo = e instanceof Error ? e.message : String(e);
     console.error("espelho do Google:", motivo);
-    return { tipo: "falhou", motivo: motivo.slice(0, 240) };
+    return { tipo: "falhou", motivo: motivoDaFalha(motivo).slice(0, 240) };
   }
 }
 

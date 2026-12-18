@@ -18,7 +18,7 @@ export const SLUG_METRICAS_DIARIAS = "GOOGLE_BUSINESS_PROFILE_GET_DAILY_METRICS"
 
 // Cliente do Composio. A chave vem de COMPOSIO_API_KEY, cadastrada na Vercel; nunca fica no código.
 export function clienteComposio(): Composio {
-  const chave = process.env.COMPOSIO_API_KEY;
+  const chave = process.env.COMPOSIO_API_KEY?.trim(); // o espaço colado no painel da Vercel também derruba a chave
   if (!chave) throw new Error("COMPOSIO_API_KEY não configurada");
   return new Composio({ apiKey: chave });
 }

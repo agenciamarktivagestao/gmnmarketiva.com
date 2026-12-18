@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  motivoDaFalha,
   atributosDoGoogle,
   avaliacoesDoGoogle,
   categoriasDoGoogle,
@@ -271,4 +272,11 @@ test("espelharPerfil aplica o que o Google leu e mantém o guardado do que não 
 test("etiquetaDoEspelho separa o cache de cada cliente", () => {
   assert.equal(etiquetaDoEspelho("abc"), "espelho-gbp:abc");
   assert.notEqual(etiquetaDoEspelho("abc"), etiquetaDoEspelho("def"));
+});
+
+test("motivoDaFalha explica a chave recusada e a chave ausente, e deixa os outros erros como estão", () => {
+  const recusada = "Unable to retrieve tool with slug GOOGLE_BUSINESS_PROFILE_GET_LOCATION: Invalid API key: ck_**qdNo";
+  assert.match(motivoDaFalha(recusada), /recusou a COMPOSIO_API_KEY/);
+  assert.match(motivoDaFalha("COMPOSIO_API_KEY não configurada"), /não está configurada/);
+  assert.equal(motivoDaFalha("Composio recusou a leitura do local: quota"), "Composio recusou a leitura do local: quota");
 });

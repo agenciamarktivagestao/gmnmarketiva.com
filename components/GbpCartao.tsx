@@ -33,6 +33,7 @@ export function PinoDeSaude({ pontos, faixa }: { pontos: number | null; faixa: F
 export function GbpCartao({
   cliente,
   dados,
+  aoVivo = false,
   capaReserva = null,
   fotoReserva = null,
   nota = null,
@@ -41,6 +42,7 @@ export function GbpCartao({
 }: {
   cliente: Cliente;
   dados: DadosPerfil | null;
+  aoVivo?: boolean; // o Google respondeu nesta leitura (senão, "sem capa" seria um palpite)
   capaReserva?: string | null; // capa cadastrada no Painel, usada quando o perfil lido não tem capa
   fotoReserva?: string | null; // foto do perfil cadastrada no Painel, para o logo
   nota?: { nota: number; total: number | null } | null;
@@ -66,7 +68,7 @@ export function GbpCartao({
           // eslint-disable-next-line @next/next/no-img-element
           <img className="gcartao-capa" src={capa} alt="" referrerPolicy="no-referrer" />
         ) : (
-          <div className="gcartao-capa gcartao-sem-capa">{dados ? "Sem capa no Google" : "Sem capa cadastrada"}</div>
+          <div className="gcartao-capa gcartao-sem-capa">{dados ? (aoVivo ? "Sem capa no Google" : "Capa não lida agora") : "Sem capa cadastrada"}</div>
         )}
         {status && (
           <div className="gperfil-status">
@@ -84,7 +86,7 @@ export function GbpCartao({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" />
           ) : dados ? (
-            <span className="gcartao-logo-vazio">Sem logo</span>
+            <span className="gcartao-logo-vazio">{aoVivo ? "Sem logo" : "Logo não lida"}</span>
           ) : (
             iniciais(titulo)
           )}

@@ -38,7 +38,7 @@ import { HORA_LIMITE_DA_ROTINA, calcularAtencao, nadaPedeAtencao } from "@/lib/a
 import { FUSO, diaChave, inicioDaBusca, montarSemana } from "@/lib/semana";
 import { reputacaoMaisRecente, somarDiasNaData, type DiaDesempenho, type DiaDoCliente } from "@/lib/desempenho";
 import { montarRetrato } from "@/lib/retrato-cliente";
-import type { PerfilLido } from "@/lib/perfil";
+import { lidoAoVivo, type PerfilLido } from "@/lib/perfil";
 import { contarPorSituacao, filtrarPorSituacao, filtroDaUrl, type FiltroDaSituacao } from "@/lib/painel-contas";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -161,6 +161,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         c,
         fonte: ["erro", "parada", "nunca_lida"].includes(conexao) ? textoDaSituacao(conexao) : null,
         dados: perfis.get(c.id)?.dados ?? null,
+        aoVivo: lidoAoVivo(perfis.get(c.id)?.fonte),
         otimizacao: otimizacaoDoPerfil(diagnostico?.campos),
         nota: rep && rep.nota !== null ? { nota: rep.nota, total: rep.total_avaliacoes } : null,
         decisoes: minhas.length,
@@ -338,6 +339,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
               <CartaoConta
                 cliente={x.c}
                 dados={x.dados}
+                aoVivo={x.aoVivo}
                 fotoReserva={fotoDoPerfil(midias, x.c.id)}
                 nota={x.nota}
                 status={{ pontos: x.retrato.saude.pontos, faixa: x.faixa }}

@@ -9,6 +9,7 @@ import { camposDaPendencia, nomeDoCampo } from "@/lib/campos";
 import {
   NOME_LINK,
   dataBR,
+  lidoAoVivo,
   linkRota,
   notaBR,
   resumoHorario,
@@ -58,7 +59,7 @@ export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, evento
   return (
     <div className="perfil-grade">
       <aside className="perfil-lateral" aria-label="Como o perfil aparece no Google">
-        <GbpCartao cliente={cliente} dados={dados} />
+        <GbpCartao cliente={cliente} dados={dados} aoVivo={lidoAoVivo(perfil?.fonte)} />
         {camposLidos > 0 && (
           <section aria-labelledby="t-faltas" className="perfil-faltas-caixa">
             <h2 className="perfil-sub" id="t-faltas">

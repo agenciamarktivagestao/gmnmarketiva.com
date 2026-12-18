@@ -10,7 +10,7 @@ export function AvisoEspelho({ clienteId, perfil }: { clienteId: string; perfil:
     return (
       <div className="aviso aviso-espelho aviso-espelho-alerta" role="status">
         <p>
-          Não consegui ler o perfil no Google agora{perfil.motivo ? `: ${perfil.motivo}` : "."} Sem leitura guardada, a logo e a capa aparecem como "sem" até a leitura funcionar.
+          Não consegui ler o perfil no Google agora{perfil.motivo ? `: ${perfil.motivo}` : "."} Sem leitura guardada, a capa e a logo aparecem como "não lidas" até a leitura funcionar.
         </p>
         <AtualizarEspelho clienteId={clienteId} />
       </div>
@@ -21,7 +21,7 @@ export function AvisoEspelho({ clienteId, perfil }: { clienteId: string; perfil:
     return (
       <div className="aviso aviso-espelho aviso-espelho-alerta" role="status">
         <p>
-          O Google não respondeu agora{perfil.motivo ? ` (${perfil.motivo})` : ""}. Mostrando a última leitura salva em {dataCurta(perfil.lido_em)} às {hora(perfil.lido_em)}.
+          O Google não respondeu agora{perfil.motivo ? `: ${perfil.motivo}` : ""}. Mostrando a última leitura salva em {dataCurta(perfil.lido_em)} às {hora(perfil.lido_em)}.
         </p>
         <AtualizarEspelho clienteId={clienteId} />
       </div>

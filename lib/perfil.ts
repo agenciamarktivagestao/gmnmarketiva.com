@@ -60,6 +60,9 @@ export type PerfilLido = {
   motivo?: string;
 };
 
+// Só "ao vivo" quando o Google respondeu nesta leitura. Com a leitura guardada, capa e logo ausentes não querem dizer "sem no Google".
+export const lidoAoVivo = (fonte: PerfilLido["fonte"] | null | undefined): boolean => fonte === "google" || fonte === "google-parcial";
+
 // ---------------------------------------------------------------------------
 // Leitura segura: a rotina pode gravar só uma parte dos campos
 // ---------------------------------------------------------------------------
