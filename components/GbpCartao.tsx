@@ -1,7 +1,7 @@
 import { Estrelas } from "./PreviaGoogle";
 import { categoriasDoCartao, selosDoPerfil, type Otimizacao, type SeloDoCartao } from "@/lib/cartao-conta";
 import { numeroBR } from "@/lib/desempenho";
-import { capaDe, linkRota, linkTelefone, notaBR, resumoHorario, type DadosPerfil } from "@/lib/perfil";
+import { capaReal, linkRota, linkTelefone, notaBR, resumoHorario, type DadosPerfil } from "@/lib/perfil";
 import { FAIXAS, type Faixa } from "@/lib/saude";
 import { iniciais } from "@/lib/identidade";
 import type { Cliente } from "@/lib/tipos";
@@ -48,7 +48,7 @@ export function GbpCartao({
   otimizacao?: Otimizacao | null;
 }) {
   const titulo = dados?.titulo || cliente.nome;
-  const capa = dados ? (capaDe(dados.fotos)?.url ?? capaReserva) : capaReserva;
+  const capa = dados ? (capaReal(dados.fotos)?.url ?? capaReserva) : capaReserva;
   const notaMostrada = dados && dados.nota !== null ? { nota: dados.nota, total: dados.total_avaliacoes } : nota;
   const categoria = dados?.categoria ?? cliente.categoria;
   const { visiveis, restantes } = categoriasDoCartao(dados, 6);

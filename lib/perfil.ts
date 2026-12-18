@@ -202,6 +202,9 @@ export function linkRota(dados: Pick<DadosPerfil, "endereco" | "mapa" | "titulo"
 
 export const capaDe = (fotos: FotoPerfil[]): FotoPerfil | null => fotos.find((f) => f.categoria === "capa") ?? fotos[0] ?? null;
 
+// Só a capa de verdade. Sem capa, o cartão mostra o fundo com as iniciais, e não outra foto no lugar dela.
+export const capaReal = (fotos: FotoPerfil[]): FotoPerfil | null => fotos.find((f) => f.categoria === "capa") ?? null;
+
 export const NOME_LINK: Record<string, string> = {
   instagram: "Instagram",
   facebook: "Facebook",

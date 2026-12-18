@@ -2,6 +2,7 @@
 // que o cliente autorizou; aqui só montamos a chamada e convertemos a resposta para as colunas do banco.
 import { Composio } from "@composio/core";
 import { METRICAS_GBP, type DiaGbp, type IntervaloDatas, type MetricaGbp } from "./gbp.ts";
+import { CAMPOS_LOCAL_GOOGLE, SLUG_LOCAL_GOOGLE, SLUG_MIDIAS_GOOGLE, type LocalGoogle, type MidiaGoogle } from "./espelho-gbp.ts";
 
 export const SLUG_METRICAS_DIARIAS = "GOOGLE_BUSINESS_PROFILE_GET_DAILY_METRICS";
 
@@ -82,4 +83,25 @@ export async function lerMetricasDiarias(
   });
   if (!r.successful) throw new Error(`Composio recusou a leitura: ${r.error ?? "erro sem detalhe"}`);
   return extrairDiario(r.data as RespostaMetricasComposio, intervalo);
+}
+
+// Lê o local pela conta do cliente: título, categorias, endereço, telefone, site e horário. Só leitura.
+export async function lerLocalGoogle(composio: Composio, connectedAccountId: string, localId: string): Promise<LocalGoogle> {
+  const r = await composio.tools.execute(SLUG_LOCAL_GOOGLE, {
+    connectedAccountId,
+    arguments: { location_name: localId, read_mask: CAMPOS_LOCAL_GOOGLE },
+  });
+  if (!r.successful) throw new Error(`Composio recusou a leitura do local: ${r.error ?? "erro sem detalhe"}`);
+  return r.data as LocalGoogle;
+}
+
+// Mídias do perfil (capa, fachada e fotos) pela conta do cliente. Uma página, com até 2500 itens. Só leitura.
+export async function lerMidiasGoogle(composio: Composio, connectedAccountId: string, nomeLocal: string): Promise<MidiaGoogle[]> {
+  const r = await composio.tools.execute(SLUG_MIDIAS_GOOGLE, {
+    connectedAccountId,
+    arguments: { location_name: nomeLocal, source: "MERCHANT", page_size: 2500 },
+  });
+  if (!r.successful) throw new Error(`Composio recusou a leitura das mídias: ${r.error ?? "erro sem detalhe"}`);
+  const dados = r.data as { media_items?: MidiaGoogle[] | null };
+  return dados.media_items ?? [];
 }

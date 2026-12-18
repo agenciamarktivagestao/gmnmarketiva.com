@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { capaDe, dataBR, formatarHora, limparComentario, linkRota, linkTelefone, normalizarPerfil, notaBR, resumoHorario } from "./perfil.ts";
+import { capaDe, capaReal, dataBR, formatarHora, limparComentario, linkRota, linkTelefone, normalizarPerfil, notaBR, resumoHorario } from "./perfil.ts";
 import type { Periodo } from "./perfil.ts";
 
 const semana = (abre: string, fecha: string, dias: Periodo["dia"][]): Periodo[] => dias.map((dia) => ({ dia, abre, fecha }));
@@ -85,4 +85,12 @@ test("capa: a foto marcada como capa, senão a primeira", () => {
   assert.equal(capaDe([f("foto", "a"), f("capa", "b")])?.url, "b");
   assert.equal(capaDe([f("foto", "a"), f("foto", "b")])?.url, "a");
   assert.equal(capaDe([]), null);
+});
+
+test("capaReal só devolve a capa, sem cair para outra foto", () => {
+  const f = (categoria: "capa" | "fachada" | "foto", url: string) => ({ url, categoria, largura: 0, altura: 0, criada_em: "" });
+  assert.equal(capaReal([f("foto", "a"), f("capa", "b")])?.url, "b");
+  assert.equal(capaReal([f("fachada", "a"), f("foto", "b")]), null);
+  assert.equal(capaReal([]), null);
+  assert.equal(capaDe([f("fachada", "a")])?.url, "a");
 });

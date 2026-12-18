@@ -10,6 +10,8 @@ import { eventosDemonstracao } from "./historico-demo";
 import { kindDemonstracao } from "./kinds";
 import { normalizarMudancas } from "./mudancas";
 import { normalizarPerfil } from "./perfil";
+import { espelharPerfil } from "./espelho-gbp.ts";
+import { espelhoDoGoogle, type Espelho } from "./espelho-gbp-cache.ts";
 import { lerPosicoes } from "./ranking";
 import type { AvaliacoesDoDia } from "./resultados";
 import type { Medicao } from "./ranking";
@@ -396,31 +398,52 @@ export const contarNovidadesNaoVistas = cache(async (email: string): Promise<num
 });
 
 // A última leitura do perfil do Google de um cliente (null = a rotina ainda não gravou)
+// Junta a última leitura guardada com o espelho do Google. Com espelho, os dados do local e as fotos vêm do Google agora.
+function montarPerfil(guardado: PerfilLido | null, espelho: Espelho | null): PerfilLido | null {
+  if (!espelho) return guardado;
+  const base = guardado?.dados ?? normalizarPerfil({});
+  return { lido_em: espelho.espelhado_em, dados: espelharPerfil(base, espelho.local, espelho.fotos) };
+}
+
 export async function lerPerfil(cliente: Cliente, diagnostico?: Diagnostico): Promise<PerfilLido | null> {
   if (modoDemonstracao()) return perfilDemonstracao(cliente, diagnostico);
   const sb = await supabaseServidor();
-  const { data, error } = await sb.from("perfis_leitura").select("lido_em,dados").eq("cliente_id", cliente.id).maybeSingle();
+  const [{ data, error }, { data: conexao }] = await Promise.all([
+    sb.from("perfis_leitura").select("lido_em,dados").eq("cliente_id", cliente.id).maybeSingle(),
+    sb.from("gbp_conexoes").select("composio_conexao_id,conta_gbp").eq("cliente_id", cliente.id).maybeSingle(),
+  ]);
   if (error) {
     // A prévia é um complemento: se a leitura falhar, a página continua com o resto
     console.error("perfis_leitura:", error.message);
-    return null;
   }
-  return data ? { lido_em: data.lido_em as string, dados: normalizarPerfil(data.dados) } : null;
+  const guardado = data ? { lido_em: data.lido_em as string, dados: normalizarPerfil(data.dados) } : null;
+  const espelho = conexao ? await espelhoDoGoogle(conexao.composio_conexao_id as string, conexao.conta_gbp as string | null, cliente.gbp_location) : null;
+  return montarPerfil(guardado, espelho);
 }
 
-// O último perfil lido do Google de cada cliente, de uma vez (a home mostra todos). Na demonstração, um perfil inventado por cliente.
+// O perfil de cada cliente, de uma vez (a home mostra todos). Na demonstração, um perfil inventado por cliente.
 export async function listarPerfisLidos(clientes: Cliente[], diagnosticos: Map<string, Diagnostico>): Promise<Map<string, PerfilLido>> {
   if (modoDemonstracao()) return new Map(clientes.map((c) => [c.id, perfilDemonstracao(c, diagnosticos.get(c.id))]));
   const sb = await supabaseServidor();
-  const { data, error } = await sb.from("perfis_leitura").select("cliente_id,lido_em,dados");
+  const ids = clientes.map((c) => c.id);
+  const [{ data, error }, { data: conexoes }] = await Promise.all([
+    sb.from("perfis_leitura").select("cliente_id,lido_em,dados"),
+    sb.from("gbp_conexoes").select("cliente_id,composio_conexao_id,conta_gbp").in("cliente_id", ids),
+  ]);
   if (error) {
-    // Os perfis são um complemento: se a leitura falhar, a home segue com os cartões sem o perfil
+    // Os perfis são um complemento: se a leitura falhar, a home segue com os cartões sem a leitura guardada
     console.error("perfis_leitura:", error.message);
-    return new Map();
   }
-  return new Map(
-    (data ?? []).map((r) => [r.cliente_id as string, { lido_em: r.lido_em as string, dados: normalizarPerfil(r.dados) } satisfies PerfilLido]),
+  const guardados = new Map((data ?? []).map((r) => [r.cliente_id as string, { lido_em: r.lido_em as string, dados: normalizarPerfil(r.dados) } satisfies PerfilLido]));
+  const conexaoDe = new Map((conexoes ?? []).map((c) => [c.cliente_id as string, c]));
+  const perfis = await Promise.all(
+    clientes.map(async (c) => {
+      const con = conexaoDe.get(c.id);
+      const espelho = con ? await espelhoDoGoogle(con.composio_conexao_id as string, con.conta_gbp as string | null, c.gbp_location) : null;
+      return [c.id, montarPerfil(guardados.get(c.id) ?? null, espelho)] as const;
+    }),
   );
+  return new Map(perfis.filter((p): p is readonly [string, PerfilLido] => p[1] !== null));
 }
 
 // ---------------------------------------------------------------------------
