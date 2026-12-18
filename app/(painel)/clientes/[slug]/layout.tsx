@@ -19,7 +19,7 @@ export default async function LayoutCliente({ children, params }: { children: Re
   const podeSincronizar = !modoDemonstracao() && (usuario?.papel === "admin" || usuario?.papel === "editor");
   // A área do cliente usa o tema claro da proposta visual; o resto do painel continua escuro
   return (
-    <div className="cliente-claro">
+    <div className="tema-claro">
       <p className="migalha">
         <Link href="/">Painel</Link>
       </p>

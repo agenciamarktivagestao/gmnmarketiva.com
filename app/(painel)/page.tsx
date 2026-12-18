@@ -1,6 +1,10 @@
+import "@fontsource/schibsted-grotesk/500.css";
+import "@fontsource/schibsted-grotesk/700.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
 import Link from "next/link";
 import { Atencao } from "@/components/Atencao";
-import { CartaoCliente } from "@/components/CartaoCliente";
 import { Matriz } from "@/components/Matriz";
 import { separarAlertas } from "@/lib/avaliacoes-ruins";
 import { posicaoDaEmpresa, soConcorrentes } from "@/lib/concorrencia";
@@ -25,18 +29,33 @@ import {
   listarServicos,
   usuarioAtual,
 } from "@/lib/dados";
-import { fotoDoPerfil } from "@/lib/identidade";
+import { fotoDoPerfil, iniciais } from "@/lib/identidade";
 import { dataCurta, estaAberta } from "@/lib/rotulos";
 import { HORA_LIMITE_DA_ROTINA, calcularAtencao, nadaPedeAtencao } from "@/lib/alertas";
-import { FUSO, diaChave, inicioDaBusca, montarSemana } from "@/lib/semana";
-import { reputacaoMaisRecente, somarDiasNaData, type DiaDesempenho, type DiaDoCliente } from "@/lib/desempenho";
+import { FUSO, diaChave, inicioDaBusca, montarSemana, quandoFoi } from "@/lib/semana";
+import { numeroBR, reputacaoMaisRecente, somarDiasNaData, type DiaDesempenho, type DiaDoCliente } from "@/lib/desempenho";
 import { montarRetrato } from "@/lib/retrato-cliente";
+import { FAIXAS } from "@/lib/saude";
+import {
+  contarPorSituacao,
+  filtrarPorSituacao,
+  filtroDaUrl,
+  textoDaVariacao,
+  textoDasAvaliacoes,
+  textoDasDecisoes,
+  ultimaAcaoPorCliente,
+  type FiltroDaSituacao,
+} from "@/lib/painel-tabela";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-export default async function Painel({ searchParams }: { searchParams: Promise<{ ordem?: string }> }) {
+// A cor da variação segue o sentido: aparições que caem aparecem em vermelho
+const classeDaVariacao = { alta: "tab-alta", queda: "tab-queda", igual: "tab-muted", sem: "tab-muted" } as const;
+
+export default async function Painel({ searchParams }: { searchParams: Promise<{ ordem?: string; faixa?: string }> }) {
   const busca = await searchParams;
   const porNome = busca.ordem === "nome";
+  const filtro = filtroDaUrl(busca.faixa);
   const usuario = await usuarioAtual();
   const novidades = usuario ? await contarNovidadesNaoVistas(usuario.email) : 0;
   const agora = new Date();
@@ -63,7 +82,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const [ajustes, ajustesClientes, conexoes, reputacao, dias30] = await Promise.all([
     lerAjustesRotina().catch(() => null),
     listarAjustesClientes().catch(() => []),
-    // Conexões com o Google: complemento, então se a leitura falhar o cartão só deixa de mostrar a fonte
+    // Conexões com o Google: complemento, então se a leitura falhar a tabela só deixa de mostrar o aviso da fonte
     listarConexoesGbp().catch(() => new Map()),
     listarReputacao(somarDiasNaData(hoje, -45)).catch(() => []),
     listarDesempenho(somarDiasNaData(hoje, -21)).catch(() => [] as DiaDoCliente[]),
@@ -170,11 +189,31 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const pior = (a: (typeof retratos)[number], b: (typeof retratos)[number]) =>
     (a.retrato.saude.pontos ?? 101) - (b.retrato.saude.pontos ?? 101) || b.decisoes - a.decisoes || nome(a, b);
   const cartoes = [...retratos].sort(porNome ? nome : pior);
-  const clientesNaOrdem = cartoes.map((x) => x.c);
-  const href = (ordem?: string) => (ordem ? `/?ordem=${ordem}` : "/");
+  const linhas = cartoes.map((x) => ({ ...x, faixa: x.retrato.saude.faixa }));
+
+  // Os três números do topo e a tabela, com o filtro por situação lido da URL
+  const semAcao = atencao.semAcao.length;
+  const avaliacoesEsperam = retratos.reduce((total, x) => total + (x.retrato.avaliacoes?.pendentes ?? 0), 0);
+  const contagem = contarPorSituacao(linhas.map((l) => l.faixa));
+  const visiveis = filtrarPorSituacao(linhas, filtro);
+  const ultimaAcao = ultimaAcaoPorCliente(semana.eventos);
+  const opcoes: { filtro: FiltroDaSituacao; rotulo: string }[] = [
+    { filtro: "todas", rotulo: "Todas" },
+    { filtro: "agir", rotulo: "Precisam de você" },
+    { filtro: "atencao", rotulo: "Atenção" },
+    { filtro: "em_dia", rotulo: "Em dia" },
+  ];
+  if (contagem.sem_dados > 0) opcoes.push({ filtro: "sem_dados", rotulo: "Sem dados suficientes" });
+  const hrefDoPainel = (p: { faixa?: string; ordem?: string }) => {
+    const query = new URLSearchParams();
+    if (p.faixa) query.set("faixa", p.faixa);
+    if (p.ordem) query.set("ordem", p.ordem);
+    const texto = query.toString();
+    return texto ? `/?${texto}` : "/";
+  };
 
   return (
-    <>
+    <div className="tema-claro">
       {novidades > 0 && (
         <p className="aviso-novidades">
           <span>
@@ -220,6 +259,21 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         <Atencao atencao={{ ...atencao, avaliacoesRuins: { total: 0, recentes: [] } }} clientes={clientes} dias={semana.dias} />
       )}
 
+      <section className="painel-numeros" aria-label="Números que pedem atenção">
+        <div className="painel-numero">
+          <strong>{semAcao}</strong>
+          <span>{semAcao === 1 ? "conta sem nenhuma ação há 7 dias" : "contas sem nenhuma ação há 7 dias"}</span>
+        </div>
+        <div className="painel-numero">
+          <strong>{avaliacoesEsperam}</strong>
+          <span>{avaliacoesEsperam === 1 ? "avaliação esperando resposta" : "avaliações esperando resposta"}</span>
+        </div>
+        <div className="painel-numero">
+          <strong>{avaliacoesRuins.length}</strong>
+          <span>{avaliacoesRuins.length === 1 ? "avaliação ruim sem tratamento" : "avaliações ruins sem tratamento"}</span>
+        </div>
+      </section>
+
       {resumoVisivel.length > 0 && (
         <section className="faixa-numeros" aria-label="Também esperam você">
           {resumoVisivel.map((r) => {
@@ -245,13 +299,12 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       <section aria-labelledby="t-clientes">
         <div className="secao-topo">
           <h2 id="t-clientes">Seus clientes</h2>
-          <Link href={href(porNome ? undefined : "nome")} className="chip" aria-current={porNome ? "true" : undefined}>
+          <Link href={hrefDoPainel({ faixa: filtro === "todas" ? undefined : filtro, ordem: porNome ? undefined : "nome" })} className="chip" aria-current={porNome ? "true" : undefined}>
             Ordem alfabética
           </Link>
         </div>
         <p className="dica-secao">
-          Cada cartão é uma conta: a nota junta perfil completo, avaliações respondidas, posição entre as empresas próximas, tendência das aparições e o que pede decisão.{" "}
-          {porNome ? "Em ordem alfabética." : "As contas que mais pedem atenção aparecem primeiro."}
+          {porNome ? "Em ordem alfabética." : "As contas que mais pedem atenção ficam no topo."}
           {leitura && ` Leitura de ${dataCurta(`${leitura}T12:00:00Z`)}, com dados dos últimos 30 dias.`}
         </p>
 
@@ -264,27 +317,115 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           </p>
         )}
 
-        <ul className="cartoes-clientes">
-          {cartoes.map((x) => (
-            <li key={x.c.id}>
-              <CartaoCliente
-                slug={x.c.slug}
-                nome={x.c.nome}
-                categoria={x.c.categoria}
-                cidade={x.c.cidade}
-                retrato={x.retrato}
-                fonte={x.fonte}
-                foto={fotoDoPerfil(midias, x.c.id)}
-              />
-            </li>
+        <nav className="painel-filtros" aria-label="Filtrar contas por situação">
+          {opcoes.map((o) => (
+            <Link
+              key={o.filtro}
+              href={hrefDoPainel({ faixa: o.filtro === "todas" ? undefined : o.filtro, ordem: porNome ? "nome" : undefined })}
+              className={o.filtro === "todas" ? undefined : `painel-cor-${o.filtro}`}
+              aria-current={filtro === o.filtro ? "true" : undefined}
+            >
+              {o.filtro === "todas" ? null : <span className="painel-bolinha" aria-hidden="true" />}
+              {o.rotulo} <i>{contagem[o.filtro]}</i>
+            </Link>
           ))}
-        </ul>
+        </nav>
+
+        <div className="painel-caixa">
+          <table className="tabela-cliente painel-tabela">
+            <caption>Contas, uma por linha. Cada nome abre a conta.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Conta</th>
+                <th scope="col">Nota</th>
+                <th scope="col">O que pede decisão</th>
+                <th scope="col" className="tab-n">
+                  Aparições, 7 dias
+                </th>
+                <th scope="col">Avaliações, 30 dias</th>
+                <th scope="col">Última ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visiveis.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="painel-vazio">
+                    Nenhuma conta nesta situação.
+                  </td>
+                </tr>
+              )}
+              {visiveis.map((x) => {
+                const s = x.retrato.saude;
+                const variacao = textoDaVariacao(x.retrato.variacao);
+                const avaliacoes = textoDasAvaliacoes(x.retrato.avaliacoes);
+                const ultima = ultimaAcao.get(x.c.id);
+                const foto = fotoDoPerfil(midias, x.c.id);
+                return (
+                  <tr key={x.c.id}>
+                    <td className="painel-conta" data-rotulo="Conta">
+                      <Link href={`/clientes/${x.c.slug}`} className="painel-conta-link">
+                        {foto ? (
+                          <img src={foto} alt="" className="painel-foto" loading="lazy" />
+                        ) : (
+                          <span className="painel-foto painel-iniciais" aria-hidden="true">
+                            {iniciais(x.c.nome)}
+                          </span>
+                        )}
+                        <span>
+                          <b>{x.c.nome}</b>
+                          <small>{[x.c.categoria, x.c.cidade].filter(Boolean).join(" · ")}</small>
+                          {x.fonte && <small className="tab-alerta">{x.fonte}</small>}
+                        </span>
+                      </Link>
+                    </td>
+                    <td data-rotulo="Nota">
+                      <span className={`painel-nota painel-nota-${s.faixa}`}>
+                        <strong>{s.pontos ?? "–"}</strong>
+                        <span>{FAIXAS[s.faixa]}</span>
+                      </span>
+                    </td>
+                    <td className="painel-decisao" data-rotulo="O que pede decisão">
+                      <span className={x.decisoes > 0 ? "painel-pede" : "tab-muted"}>{textoDasDecisoes(x.decisoes, x.altas)}</span>
+                      {x.ruins > 0 && (
+                        <span className="tab-alerta painel-linha-extra">
+                          {x.ruins === 1 ? "1 avaliação ruim sem tratamento" : `${x.ruins} avaliações ruins sem tratamento`}
+                        </span>
+                      )}
+                    </td>
+                    <td className="tab-n" data-rotulo="Aparições, 7 dias">
+                      {x.retrato.aparicoes === null ? (
+                        <span className="tab-muted">Sem número ainda</span>
+                      ) : (
+                        <>
+                          <span>{numeroBR(x.retrato.aparicoes)}</span> <span className={classeDaVariacao[variacao.tom]}>{variacao.texto}</span>
+                        </>
+                      )}
+                    </td>
+                    <td data-rotulo="Avaliações, 30 dias">
+                      <span className={x.retrato.avaliacoes ? undefined : "tab-muted"}>{avaliacoes.texto}</span>
+                      {avaliacoes.pendentes > 0 && <span className="tab-alerta painel-linha-extra">{avaliacoes.pendentes} sem resposta</span>}
+                    </td>
+                    <td data-rotulo="Última ação">
+                      {ultima ? quandoFoi(ultima, semana.dias) : <span className="tab-alerta">Sem ação há 7 dias</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <details className="nova matriz-caixa">
         <summary>Comparar todos os perfis numa tabela</summary>
-        <Matriz clientes={clientesNaOrdem} diagnosticos={diagnosticos} pendencias={pendencias} soProblema={false} ordenarPorAbertas={false} />
+        <Matriz
+          clientes={cartoes.map((x) => x.c)}
+          diagnosticos={diagnosticos}
+          pendencias={pendencias}
+          soProblema={false}
+          ordenarPorAbertas={false}
+        />
       </details>
-    </>
+    </div>
   );
 }

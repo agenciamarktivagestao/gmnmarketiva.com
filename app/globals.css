@@ -5078,162 +5078,6 @@ input[type="radio"] {
   font-weight: 600;
 }
 
-/* ---------- Cartões de cliente (home): uma conta por cartão ---------- */
-.cartoes-clientes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  gap: 0.9rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cartao-cliente {
-  --cor: var(--linha-forte);
-  display: grid;
-  gap: 0.8rem;
-  height: 100%;
-  padding: 1rem 1.05rem;
-  border: 1px solid var(--linha);
-  border-top: 3px solid var(--cor);
-  border-radius: 12px;
-  background: var(--papel);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
-}
-.cartao-cliente:hover {
-  border-color: var(--azul);
-  transform: translateY(-1px);
-}
-.cartao-em_dia {
-  --cor: var(--bom);
-}
-.cartao-atencao {
-  --cor: var(--alerta);
-}
-.cartao-agir {
-  --cor: var(--erro);
-}
-.cartao-cabeca {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-.cartao-titulo {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-}
-.cartao-nome {
-  font-size: 1.02rem;
-  font-weight: 650;
-  line-height: 1.25;
-}
-.cartao-sub {
-  font-size: 0.8rem;
-  color: var(--tinta-suave);
-}
-.cartao-nota {
-  display: grid;
-  justify-items: end;
-  gap: 0.1rem;
-  flex: none;
-  text-align: right;
-}
-.cartao-nota strong {
-  font-size: 2rem;
-  font-weight: 700;
-  font-stretch: 100%;
-  line-height: 1;
-  color: var(--cor);
-}
-.cartao-nota > span {
-  font-size: 0.74rem;
-  color: var(--tinta-suave);
-  white-space: nowrap;
-}
-.cartao-barra {
-  display: block;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--suave);
-  overflow: hidden;
-}
-.cartao-barra > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--cor);
-}
-.cartao-linhas {
-  display: grid;
-  gap: 0.35rem;
-}
-.cartao-linha {
-  display: grid;
-  grid-template-columns: 6.6rem minmax(0, 1fr);
-  gap: 0.5rem;
-  font-size: 0.84rem;
-  line-height: 1.35;
-}
-.cartao-rotulo {
-  color: var(--tinta-suave);
-}
-.cartao-rodape {
-  display: grid;
-  gap: 0.25rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--linha);
-  font-size: 0.84rem;
-}
-.cartao-espera {
-  font-weight: 600;
-}
-.cartao-tudo-certo {
-  color: var(--tinta-suave);
-}
-.cartao-alerta {
-  font-weight: 600;
-  color: var(--alerta);
-}
-.cartao-base {
-  font-size: 0.74rem;
-  color: var(--tinta-suave);
-}
-@media (max-width: 480px) {
-  .cartao-linha {
-    grid-template-columns: 1fr;
-    gap: 0.1rem;
-  }
-}
-
-/* ---------- Identidade do cliente no cartão: foto do perfil ou iniciais ---------- */
-.cartao-id {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-width: 0;
-}
-.cartao-foto {
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 10px;
-  border: 1px solid var(--linha);
-  object-fit: cover;
-  background: var(--suave);
-}
-.cartao-iniciais {
-  display: grid;
-  place-items: center;
-  font-size: 0.86rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--cor);
-}
 .panorama-subtitulo {
   margin-top: 0.4rem;
   font-size: 0.82rem;
@@ -5571,11 +5415,11 @@ a.panorama-kpi:hover {
 }
 
 /* ---------- Área do cliente: proposta visual com tema claro (só nesta área) ---------- */
-body:has(.cliente-claro) {
+body:has(.tema-claro) {
   background: #f5f6f8;
   background-attachment: scroll;
 }
-.cliente-claro {
+.tema-claro {
   --preto: #0a0b10;
   --fundo: #f5f6f8;
   --papel: #ffffff;
@@ -5602,79 +5446,79 @@ body:has(.cliente-claro) {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-.cliente-claro :focus-visible {
+.tema-claro :focus-visible {
   outline: 3px solid var(--azul);
   outline-offset: 2px;
 }
-.cliente-claro h1,
-.cliente-claro h2,
-.cliente-claro h3 {
+.tema-claro h1,
+.tema-claro h2,
+.tema-claro h3 {
   font-family: "Schibsted Grotesk", system-ui, sans-serif;
   letter-spacing: 0;
 }
-.cliente-claro h1 {
+.tema-claro h1 {
   max-width: none;
   font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
   font-weight: 700;
   font-stretch: 100%;
   line-height: 1.05;
 }
-.cliente-claro h3 {
+.tema-claro h3 {
   font-size: 1rem;
   font-weight: 700;
 }
-.cliente-claro .migalha {
+.tema-claro .migalha {
   font-size: 0.875rem;
 }
-.cliente-claro .migalha a {
+.tema-claro .migalha a {
   color: var(--tinta-suave);
   text-decoration: none;
 }
-.cliente-claro .migalha a:hover {
+.tema-claro .migalha a:hover {
   color: var(--tinta);
   text-decoration: underline;
 }
-.cliente-claro .abertura {
+.tema-claro .abertura {
   margin-bottom: 1.5rem;
 }
-.cliente-claro .lead {
+.tema-claro .lead {
   font-size: 1rem;
 }
 
 /* Visão geral: sem cartões, separada por espaço e por filetes */
-.cliente-claro .panorama {
+.tema-claro .panorama {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2.5rem;
 }
-.cliente-claro .panorama h2 {
+.tema-claro .panorama h2 {
   font-size: 1.5rem;
   line-height: 1.2;
   margin: 0 0 0.5rem;
 }
-.cliente-claro .panorama-nota {
+.tema-claro .panorama-nota {
   color: var(--tinta-suave);
   font-size: 0.9rem;
 }
-.cliente-claro .panorama-bloco {
+.tema-claro .panorama-bloco {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
 }
-.cliente-claro .panorama-topo {
+.tema-claro .panorama-topo {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 2.5rem;
   padding-bottom: 2.5rem;
   border-bottom: 1px solid var(--linha);
 }
-.cliente-claro .panorama-trabalho {
+.tema-claro .panorama-trabalho {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
 }
-.cliente-claro .panorama-trabalho-numeros {
+.tema-claro .panorama-trabalho-numeros {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
   margin-top: 1.25rem;
@@ -5682,19 +5526,19 @@ body:has(.cliente-claro) {
   border-top: 1px solid var(--linha);
   border-bottom: 1px solid var(--linha);
 }
-.cliente-claro .panorama-trabalho-numeros .panorama-kpi {
+.tema-claro .panorama-trabalho-numeros .panorama-kpi {
   padding: 1rem 1rem 0 0;
   border-radius: 0;
   background: none;
 }
-.cliente-claro .panorama-trabalho-numeros .panorama-kpi + .panorama-kpi {
+.tema-claro .panorama-trabalho-numeros .panorama-kpi + .panorama-kpi {
   padding-left: 1rem;
   border-left: 1px solid var(--linha);
 }
-.cliente-claro .panorama-kpi-nome {
+.tema-claro .panorama-kpi-nome {
   font-size: 0.875rem;
 }
-.cliente-claro .panorama-kpi-valor {
+.tema-claro .panorama-kpi-valor {
   margin: 0.35rem 0 0.15rem;
   font-family: "Schibsted Grotesk", system-ui, sans-serif;
   font-size: 2.75rem;
@@ -5702,56 +5546,56 @@ body:has(.cliente-claro) {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.cliente-claro .panorama-kpi-var {
+.tema-claro .panorama-kpi-var {
   font-size: 0.875rem;
   color: var(--tinta-suave);
 }
-.cliente-claro .panorama-trabalho-numeros .panorama-kpi-alerta .panorama-kpi-valor {
+.tema-claro .panorama-trabalho-numeros .panorama-kpi-alerta .panorama-kpi-valor {
   color: var(--alerta);
 }
-.cliente-claro a.panorama-kpi:hover {
+.tema-claro a.panorama-kpi:hover {
   border-color: transparent;
 }
-.cliente-claro a.panorama-kpi:hover .panorama-kpi-nome {
+.tema-claro a.panorama-kpi:hover .panorama-kpi-nome {
   color: var(--azul);
   text-decoration: underline;
 }
 
 /* Gráfico de aparições: 30 dias, escala a partir de zero */
-.cliente-claro .graf-aparicoes {
+.tema-claro .graf-aparicoes {
   margin: 1.75rem 0 0;
 }
-.cliente-claro .graf-aparicoes figcaption {
+.tema-claro .graf-aparicoes figcaption {
   font-size: 0.9rem;
   font-weight: 600;
 }
-.cliente-claro .graf-aparicoes svg {
+.tema-claro .graf-aparicoes svg {
   display: block;
   width: 100%;
   height: auto;
   margin-top: 0.75rem;
   overflow: visible;
 }
-.cliente-claro .graf-grade {
+.tema-claro .graf-grade {
   stroke: var(--linha);
   stroke-width: 1;
 }
-.cliente-claro .graf-base {
+.tema-claro .graf-base {
   stroke: var(--linha-forte);
   stroke-width: 1;
 }
-.cliente-claro .graf-area {
+.tema-claro .graf-area {
   fill: var(--azul);
   fill-opacity: 0.1;
 }
-.cliente-claro .graf-linha {
+.tema-claro .graf-linha {
   fill: none;
   stroke: var(--azul);
   stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.cliente-claro .graf-eixo {
+.tema-claro .graf-eixo {
   display: flex;
   justify-content: space-between;
   margin-top: 0.4rem;
@@ -5761,41 +5605,41 @@ body:has(.cliente-claro) {
 }
 
 /* Duas colunas: decisões ao lado da saúde; e as duas tabelas de números */
-.cliente-claro .dois {
+.tema-claro .dois {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 2.5rem;
   align-items: start;
 }
-.cliente-claro .dois.iguais {
+.tema-claro .dois.iguais {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
-.cliente-claro .panorama h2 + .panorama-nota {
+.tema-claro .panorama h2 + .panorama-nota {
   margin-top: 0.2rem;
 }
-.cliente-claro .lista-pend {
+.tema-claro .lista-pend {
   margin-top: 0.5rem;
 }
-.cliente-claro .panorama-atalho {
+.tema-claro .panorama-atalho {
   margin-top: 1rem;
 }
 
 /* Saúde da conta: número grande na cor da faixa, partes com barra */
-.cliente-claro .panorama-saude {
+.tema-claro .panorama-saude {
   grid-column: auto;
   border-left: 0;
   padding: 0;
   background: none;
 }
-.cliente-claro .saude-sem_dados {
+.tema-claro .saude-sem_dados {
   --cor-saude: var(--tinta-suave);
 }
-.cliente-claro .saude-topo {
+.tema-claro .saude-topo {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.25rem;
 }
-.cliente-claro .saude-numero {
+.tema-claro .saude-numero {
   display: flex;
   align-items: baseline;
   gap: 0.9rem;
@@ -5803,84 +5647,84 @@ body:has(.cliente-claro) {
   margin-top: 0.75rem;
   text-align: left;
 }
-.cliente-claro .saude-numero strong {
+.tema-claro .saude-numero strong {
   font-family: "Schibsted Grotesk", system-ui, sans-serif;
   font-size: 4.5rem;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.cliente-claro .saude-peso {
+.tema-claro .saude-peso {
   white-space: nowrap;
 }
-.cliente-claro .saude-numero span {
+.tema-claro .saude-numero span {
   font-size: 1rem;
   font-weight: 600;
   color: var(--cor-saude, var(--tinta));
 }
-.cliente-claro .saude-partes {
+.tema-claro .saude-partes {
   gap: 0.9rem;
   margin-top: 1.25rem;
 }
-.cliente-claro .saude-partes li {
+.tema-claro .saude-partes li {
   grid-template-columns: 13rem minmax(0, 1fr);
   gap: 0.25rem 1rem;
   font-size: 0.9rem;
 }
-.cliente-claro .saude-parte-barra {
+.tema-claro .saude-parte-barra {
   height: 8px;
   background: var(--linha);
 }
-.cliente-claro .saude-parte-detalhe {
+.tema-claro .saude-parte-detalhe {
   grid-column: 2;
   font-size: 0.85rem;
   color: var(--tinta-suave);
 }
 
 /* Tabelas dos números: 7 dias e avaliações */
-.cliente-claro .tabela-cliente {
+.tema-claro .tabela-cliente {
   width: 100%;
   margin-top: 0.75rem;
   border-collapse: collapse;
   font-size: 0.92rem;
 }
-.cliente-claro .tabela-cliente th,
-.cliente-claro .tabela-cliente td {
+.tema-claro .tabela-cliente th,
+.tema-claro .tabela-cliente td {
   padding: 0.7rem 0;
   border-bottom: 1px solid var(--linha);
   text-align: left;
   vertical-align: middle;
   font-weight: 400;
 }
-.cliente-claro .tabela-cliente th {
+.tema-claro .tabela-cliente th {
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--tinta-suave);
 }
-.cliente-claro .tabela-cliente .tab-n {
+.tema-claro .tabela-cliente .tab-n {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.cliente-claro .tabela-cliente th:not(:last-child),
-.cliente-claro .tabela-cliente td:not(:last-child) {
+.tema-claro .tabela-cliente th:not(:last-child),
+.tema-claro .tabela-cliente td:not(:last-child) {
   padding-right: 1.25rem;
 }
-.cliente-claro .tab-muted {
+.tema-claro .tab-muted {
   color: var(--tinta-suave);
 }
-.cliente-claro .tab-queda {
+.tema-claro .tab-queda {
   color: var(--erro);
   font-weight: 600;
 }
-.cliente-claro .tab-alta {
+.tema-claro .tab-alta {
   color: var(--bom);
   font-weight: 600;
 }
-.cliente-claro .tab-alerta {
+.tema-claro .tab-alerta {
   color: var(--alerta);
   font-weight: 600;
 }
-.cliente-claro .tab-barra {
+.tema-claro .tab-barra {
   display: inline-block;
   width: 6rem;
   height: 6px;
@@ -5889,7 +5733,7 @@ body:has(.cliente-claro) {
   background: var(--linha);
   overflow: hidden;
 }
-.cliente-claro .tab-barra > span {
+.tema-claro .tab-barra > span {
   display: block;
   height: 100%;
   border-radius: 999px;
@@ -5897,13 +5741,13 @@ body:has(.cliente-claro) {
 }
 
 /* O que foi feito: linha do tempo com a data à esquerda */
-.cliente-claro .eventos.panorama-eventos li {
+.tema-claro .eventos.panorama-eventos li {
   grid-template-columns: 11rem minmax(0, 1fr);
   gap: 1.25rem;
   padding: 0.85rem 0;
   border-bottom: 1px solid var(--linha);
 }
-.cliente-claro .evento-quando {
+.tema-claro .evento-quando {
   font-size: 0.875rem;
   color: var(--tinta-suave);
   font-variant-numeric: tabular-nums;
@@ -5949,38 +5793,318 @@ body:has(.cliente-claro) {
 }
 
 @media (max-width: 860px) {
-  .cliente-claro .panorama-topo,
-  .cliente-claro .dois,
-  .cliente-claro .dois.iguais {
+  .tema-claro .panorama-topo,
+  .tema-claro .dois,
+  .tema-claro .dois.iguais {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
-  .cliente-claro .saude-partes li {
+  .tema-claro .saude-partes li {
     grid-template-columns: 1fr;
   }
-  .cliente-claro .saude-parte-detalhe {
+  .tema-claro .saude-parte-detalhe {
     grid-column: 1;
   }
-  .cliente-claro .eventos.panorama-eventos li {
+  .tema-claro .eventos.panorama-eventos li {
     grid-template-columns: 1fr;
     gap: 0.15rem;
   }
 }
 @media (max-width: 560px) {
-  .cliente-claro .panorama-trabalho-numeros .panorama-kpi {
+  .tema-claro .panorama-trabalho-numeros .panorama-kpi {
     padding-right: 0.5rem;
   }
-  .cliente-claro .panorama-trabalho-numeros .panorama-kpi + .panorama-kpi {
+  .tema-claro .panorama-trabalho-numeros .panorama-kpi + .panorama-kpi {
     padding-left: 0.6rem;
   }
-  .cliente-claro .panorama-kpi-valor {
+  .tema-claro .panorama-kpi-valor {
     font-size: 2rem;
   }
-  .cliente-claro .saude-numero strong {
+  .tema-claro .saude-numero strong {
     font-size: 3.5rem;
   }
-  .cliente-claro .tabela-cliente {
+  .tema-claro .tabela-cliente {
     font-size: 0.85rem;
+  }
+}
+
+/* ---------- Home: contas em tabela, no mesmo tema claro da página do cliente ---------- */
+.tema-claro .painel-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 1.75rem;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+}
+.tema-claro .painel-numero {
+  padding: 0.9rem 1rem 0.9rem 0;
+}
+.tema-claro .painel-numero + .painel-numero {
+  padding-left: 1rem;
+  border-left: 1px solid var(--linha);
+}
+.tema-claro .painel-numero strong {
+  display: block;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.tema-claro .painel-numero span {
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+}
+
+.tema-claro .painel-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+}
+.tema-claro .painel-filtros a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.tema-claro .painel-filtros a:hover {
+  border-color: var(--azul);
+}
+.tema-claro .painel-filtros a[aria-current="true"] {
+  border-color: var(--azul);
+  background: var(--azul-claro);
+  color: var(--azul-escuro);
+  font-weight: 600;
+}
+.tema-claro .painel-filtros i {
+  font-style: normal;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+.tema-claro .painel-bolinha {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--cor, var(--tinta-suave));
+}
+.tema-claro .painel-cor-agir {
+  --cor: var(--erro);
+}
+.tema-claro .painel-cor-atencao {
+  --cor: var(--alerta);
+}
+.tema-claro .painel-cor-em_dia {
+  --cor: var(--bom);
+}
+.tema-claro .painel-cor-sem_dados {
+  --cor: var(--tinta-suave);
+}
+
+.tema-claro .painel-caixa {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--papel);
+}
+.tema-claro .painel-tabela {
+  min-width: 52rem;
+  margin: 0;
+}
+.tema-claro .painel-tabela caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.tema-claro .painel-tabela th,
+.tema-claro .painel-tabela td {
+  padding: 0.8rem 1rem;
+}
+.tema-claro .painel-tabela th:first-child,
+.tema-claro .painel-tabela td:first-child {
+  padding-left: 1.25rem;
+}
+.tema-claro .painel-tabela th:last-child,
+.tema-claro .painel-tabela td:last-child {
+  padding-right: 1.25rem;
+}
+.tema-claro .painel-tabela th {
+  background: #fafbfc;
+}
+.tema-claro .painel-tabela tbody tr:hover td {
+  background: #fafbfc;
+}
+.tema-claro .painel-tabela tbody tr:last-child td {
+  border-bottom: 0;
+}
+.tema-claro .painel-tabela .tab-n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tema-claro .painel-conta-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--tinta);
+  text-decoration: none;
+}
+.tema-claro .painel-conta-link b {
+  display: block;
+  font-weight: 600;
+}
+.tema-claro .painel-conta-link small {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: 0.8rem;
+}
+.tema-claro .painel-conta-link:hover b {
+  text-decoration: underline;
+}
+.tema-claro .painel-foto {
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.tema-claro .painel-iniciais {
+  display: grid;
+  place-items: center;
+  background: var(--azul-claro);
+  color: var(--azul-escuro);
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.tema-claro .painel-nota {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+.tema-claro .painel-nota strong {
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-size: 1.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tema-claro .painel-nota > span {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.tema-claro .painel-nota-agir {
+  color: var(--erro);
+}
+.tema-claro .painel-nota-atencao {
+  color: var(--alerta);
+}
+.tema-claro .painel-nota-em_dia {
+  color: var(--bom);
+}
+.tema-claro .painel-nota-sem_dados {
+  color: var(--tinta-suave);
+}
+.tema-claro .painel-pede {
+  font-weight: 600;
+  color: var(--tinta);
+}
+.tema-claro .painel-linha-extra {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+}
+.tema-claro .painel-vazio {
+  padding: 2rem 1.25rem;
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .tema-claro .painel-caixa {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+  .tema-claro .painel-tabela {
+    min-width: 0;
+  }
+  .tema-claro .painel-tabela thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tema-claro .painel-tabela,
+  .tema-claro .painel-tabela tbody,
+  .tema-claro .painel-tabela tr,
+  .tema-claro .painel-tabela td {
+    display: block;
+    width: 100%;
+  }
+  .tema-claro .painel-tabela tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--linha);
+    border-radius: 12px;
+    background: var(--papel);
+  }
+  .tema-claro .painel-tabela tbody tr:hover td {
+    background: none;
+  }
+  .tema-claro .painel-tabela td,
+  .tema-claro .painel-tabela td:first-child,
+  .tema-claro .painel-tabela td:last-child {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .tema-claro .painel-tabela td.tab-n {
+    text-align: left;
+  }
+  .tema-claro .painel-tabela td.painel-conta,
+  .tema-claro .painel-tabela td.painel-decisao,
+  .tema-claro .painel-tabela td.painel-vazio {
+    grid-column: 1 / -1;
+  }
+  .tema-claro .painel-tabela td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    display: block;
+    margin-bottom: 0.15rem;
+    color: var(--tinta-suave);
+    font-size: 0.75rem;
+  }
+  .tema-claro .painel-tabela td.painel-conta::before {
+    content: none;
+  }
+}
+@media (max-width: 560px) {
+  .tema-claro .painel-numeros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tema-claro .painel-numero,
+  .tema-claro .painel-numero + .painel-numero {
+    padding: 0.7rem 0;
+    border-left: 0;
+  }
+  .tema-claro .painel-numero + .painel-numero {
+    border-top: 1px solid var(--linha);
+  }
+  .tema-claro .painel-numero strong {
+    font-size: 1.6rem;
   }
 }
