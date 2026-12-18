@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoriasDoCartao, ehCelular, otimizacaoDoPerfil, selosDoPerfil } from "./cartao-conta.ts";
+import { categoriasDoCartao, ehCelular, otimizacaoDoPerfil, principalDiferente, selosDoPerfil } from "./cartao-conta.ts";
 import type { DadosPerfil } from "./perfil.ts";
 
 // Só os campos que estes testes leem; o resto do perfil não entra nas contas
@@ -39,4 +39,14 @@ test("categoriasDoCartao mostra até três secundárias e conta o resto", () => 
   assert.deepEqual(categoriasDoCartao(null), { visiveis: [], restantes: 0 });
   assert.deepEqual(categoriasDoCartao(perfil({ categorias_extras: ["A", "B"] })), { visiveis: ["A", "B"], restantes: 0 });
   assert.deepEqual(categoriasDoCartao(perfil({ categorias_extras: ["A", "B", "C", "D", "E"] })), { visiveis: ["A", "B", "C"], restantes: 2 });
+});
+
+test("principalDiferente esconde a categoria principal quando repete o nicho", () => {
+  assert.equal(principalDiferente("Dentista", "Dentista"), null);
+  assert.equal(principalDiferente("Ótica", "otica"), null);
+  assert.equal(principalDiferente("Dentista", "  Dentista  "), null);
+  assert.equal(principalDiferente("Dentista", "Clínica odontológica"), "Clínica odontológica");
+  assert.equal(principalDiferente(null, "Concreteira"), "Concreteira");
+  assert.equal(principalDiferente("Dentista", null), null);
+  assert.equal(principalDiferente("Dentista", "   "), null);
 });

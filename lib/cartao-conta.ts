@@ -43,3 +43,13 @@ export function categoriasDoCartao(dados: DadosPerfil | null, max = 3): { visive
   const extras = dados?.categorias_extras ?? [];
   return { visiveis: extras.slice(0, max), restantes: Math.max(0, extras.length - max) };
 }
+
+// A categoria principal do Google só entra no cartão quando traz algo além do nicho já escrito logo acima
+export function principalDiferente(nicho: string | null | undefined, principal: string | null | undefined): string | null {
+  const limpa = (texto: string) =>
+    texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const p = principal?.trim();
+  if (!p) return null;
+  if (nicho && limpa(nicho) === limpa(p)) return null;
+  return p;
+}

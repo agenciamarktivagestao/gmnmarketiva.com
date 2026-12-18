@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { COR_DA_FAIXA, ROTULO_DO_SELO } from "./GbpCartao";
 import { Estrelas } from "./PreviaGoogle";
-import { categoriasDoCartao, selosDoPerfil, type Otimizacao } from "@/lib/cartao-conta";
+import { categoriasDoCartao, principalDiferente, selosDoPerfil, type Otimizacao } from "@/lib/cartao-conta";
 import { numeroBR } from "@/lib/desempenho";
 import { capaDe, notaBR, type DadosPerfil } from "@/lib/perfil";
 import { textoDasDecisoes } from "@/lib/painel-contas";
@@ -36,6 +36,7 @@ export function CartaoConta({
   const notaMostrada = dados && dados.nota !== null ? { nota: dados.nota, total: dados.total_avaliacoes } : nota;
   const { visiveis, restantes } = categoriasDoCartao(dados, 3);
   const selos = selosDoPerfil(dados);
+  const principal = principalDiferente(cliente.categoria, dados?.categoria);
 
   return (
     <Link href={`/clientes/${cliente.slug}`} className="conta-cartao">
@@ -69,7 +70,7 @@ export function CartaoConta({
             {notaMostrada.total !== null && <span className="conta-total">({numeroBR(notaMostrada.total)})</span>}
           </span>
         )}
-        {dados?.categoria && <span className="conta-principal">{dados.categoria}</span>}
+        {principal && <span className="conta-principal">{principal}</span>}
         {visiveis.length > 0 && (
           <span className="conta-extras">
             {visiveis.map((c) => (

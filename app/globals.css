@@ -5854,7 +5854,7 @@ body:has(.tema-claro) {
   position: relative;
   display: block;
   aspect-ratio: 16 / 8;
-  background: linear-gradient(135deg, #e8eaed, #dadce0);
+  background: linear-gradient(135deg, #e8f0fe 0%, #f1f3f4 100%);
 }
 .tema-claro .conta-capa img {
   display: block;
