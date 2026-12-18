@@ -164,6 +164,33 @@ test("atributosDoGoogle lista só os marcados como sim e separa os links", () =>
   assert.deepEqual(r.links, { instagram: "https://instagram.com/clinicacentralnorte/" });
 });
 
+test("atributosDoGoogle traduz Wi-Fi, bandeiras de cartão e os atributos reais dos clientes", () => {
+  const r = atributosDoGoogle([
+    { name: "attributes/wi_fi", value_type: "ENUM", values: ["free_wi_fi"] },
+    { name: "attributes/pay_credit_card_types_accepted", value_type: "REPEATED_ENUM", repeated_enum_value: { set_values: ["visa", "mastercard", "american_express"], unset_values: [] } },
+    { name: "attributes/has_delivery", value_type: "BOOL", values: [true] },
+    { name: "attributes/is_owned_by_women", value_type: "BOOL", values: [true] },
+    { name: "attributes/has_parking_lot_free", value_type: "BOOL", values: [true] },
+    { name: "attributes/url_whatsapp", value_type: "URL", uri_values: [{ uri: "https://wa.me/5543984056274" }] },
+  ]);
+  assert.deepEqual(r.atributos, [
+    "Wi-Fi grátis",
+    "Aceita Visa, Mastercard, American Express",
+    "Entrega",
+    "Negócio de propriedade feminina",
+    "Estacionamento gratuito",
+  ]);
+  assert.deepEqual(r.links, { whatsapp: "https://wa.me/5543984056274" });
+});
+
+test("atributosDoGoogle ignora ENUM sem valor conhecido e não mostra bandeira quando a lista vem vazia", () => {
+  const r = atributosDoGoogle([
+    { name: "attributes/wi_fi", value_type: "ENUM", values: ["paid_wi_fi"] },
+    { name: "attributes/pay_credit_card_types_accepted", value_type: "REPEATED_ENUM", repeated_enum_value: { set_values: [], unset_values: ["visa"] } },
+  ]);
+  assert.deepEqual(r.atributos, []);
+});
+
 test("notaDoGoogle arredonda para uma casa e não mostra nota sem avaliações", () => {
   assert.equal(notaDoGoogle(4.900000095367432), 4.9);
   assert.equal(notaDoGoogle(4.96), 5);

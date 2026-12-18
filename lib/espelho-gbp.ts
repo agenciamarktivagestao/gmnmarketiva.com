@@ -27,7 +27,72 @@ const ROTULO_ATRIBUTO: Record<string, string> = {
   welcomes_lgbtq: "Acolhe o público LGBTQIA+",
   is_transgender_safespace: "Espaço seguro para pessoas trans",
   has_free_wifi: "Wi-Fi grátis",
+  pay_credit_card: "Aceita cartão de crédito",
+  pay_debit_card: "Aceita cartão de débito",
+  pay_mobile_nfc: "Aceita pagamento por aproximação",
+  pay_check: "Aceita cheque",
+  requires_cash_only: "Aceita somente dinheiro",
+  has_parking_lot_free: "Estacionamento gratuito",
+  has_parking_lot_paid: "Estacionamento pago",
+  has_parking_street_free: "Estacionamento gratuito na rua",
+  has_parking_street_paid: "Estacionamento pago na rua",
+  has_parking_garage_free: "Estacionamento gratuito em garagem",
+  has_parking_garage_paid: "Estacionamento pago em garagem",
+  has_onsite_parking: "Estacionamento no local",
+  has_parking_valet: "Manobrista",
+  has_wheelchair_accessible_parking: "Estacionamento acessível para cadeirante",
+  has_in_store_shopping: "Compras na loja",
+  has_in_store_pickup: "Retirada na loja",
+  has_delivery: "Entrega",
+  has_no_contact_delivery: "Entrega sem contato",
+  has_takeout: "Para levar",
+  has_seating: "Assentos",
+  has_seating_outdoors: "Assentos ao ar livre",
+  has_table_service: "Atendimento à mesa",
+  has_counter_service: "Atendimento no balcão",
+  has_catering: "Serviço de buffet",
+  has_salad_bar: "Buffet de saladas",
+  has_all_you_can_eat_always: "Rodízio sempre",
+  has_braille_menu: "Cardápio em braile",
+  has_hearing_loop: "Sistema de audição para deficientes auditivos",
+  has_recycling_light_bulbs: "Recicla lâmpadas",
+  has_mechanic: "Mecânica",
+  has_oil_change: "Troca de óleo",
+  is_owned_by_women: "Negócio de propriedade feminina",
+  accepts_reservations: "Aceita reservas",
+  requires_reservations: "Exige reserva",
+  offers_online_appointments: "Atendimento online",
+  serves_coffee: "Serve café",
+  serves_lunch: "Serve almoço",
+  serves_dinner: "Serve jantar",
+  serves_dessert: "Serve sobremesa",
+  serves_dine_in: "Serve no local",
+  serves_small_plates: "Serve porções",
+  serves_wine: "Serve vinho",
+  serves_beer: "Serve cerveja",
+  serves_cocktails: "Serve drinques",
+  serves_liquor: "Serve bebidas alcoólicas",
+  serves_alcohol: "Serve bebidas alcoólicas",
+  serves_vegetarian: "Opções vegetarianas",
+  serves_vegan: "Opções veganas",
+  serves_halal_food: "Comida halal",
+  serves_organic: "Alimentos orgânicos",
+  serves_late_night_food: "Comida até tarde",
+  serves_happy_hour_food: "Happy hour com comida",
+  serves_happy_hour_drinks: "Happy hour com bebidas",
 };
+// Bandeiras de cartão aceitas (tipo REPEATED_ENUM); o painel mostra "Aceita Visa, Mastercard"
+const ROTULO_BANDEIRA: Record<string, string> = {
+  visa: "Visa",
+  mastercard: "Mastercard",
+  american_express: "American Express",
+  diners_club: "Diners Club",
+  discover: "Discover",
+  jcb: "JCB",
+  china_union_pay: "UnionPay",
+};
+// Valores de tipo ENUM (um valor só), pelo id do atributo e o valor: "id:valor"
+const ROTULO_ENUM: Record<string, string> = { "wi_fi:free_wi_fi": "Wi-Fi grátis" };
 const ROTULO_VALOR: Record<string, string> = { portuguese_spoken: "Fala português" };
 
 type Horario = { hours?: number; minutes?: number };
@@ -63,7 +128,7 @@ export type MidiaGoogle = {
 export type AtributoGoogle = {
   name?: string | null;
   value_type?: string | null;
-  values?: boolean[] | null;
+  values?: (boolean | string)[] | null;
   repeated_enum_value?: { set_values?: string[] | null } | null;
   uri_values?: { uri?: string | null }[] | null;
 };
@@ -183,7 +248,16 @@ export function atributosDoGoogle(atributos: AtributoGoogle[]): { atributos: str
       const uri = a.uri_values?.[0]?.uri?.trim();
       if (uri && /^https?:\/\//.test(uri)) links[id.replace(/^url_/, "")] = uri;
     } else if (a.value_type === "REPEATED_ENUM") {
-      for (const valor of a.repeated_enum_value?.set_values ?? []) marcados.push(ROTULO_VALOR[valor] ?? rotuloDeId(valor));
+      const valores = a.repeated_enum_value?.set_values ?? [];
+      if (id === "pay_credit_card_types_accepted") {
+        if (valores.length > 0) marcados.push(`Aceita ${valores.map((v) => ROTULO_BANDEIRA[v] ?? rotuloDeId(v)).join(", ")}`);
+      } else {
+        for (const valor of valores) marcados.push(ROTULO_VALOR[valor] ?? rotuloDeId(valor));
+      }
+    } else if (a.value_type === "ENUM") {
+      const valor = a.values?.[0];
+      const rotulo = typeof valor === "string" ? ROTULO_ENUM[`${id}:${valor}`] : undefined;
+      if (rotulo) marcados.push(rotulo);
     } else if (a.value_type === "BOOL" && a.values?.[0] === true) {
       marcados.push(ROTULO_ATRIBUTO[id] ?? rotuloDeId(id));
     }
