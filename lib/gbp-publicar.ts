@@ -26,15 +26,19 @@ async function registrar(sb: SupabaseClient, e: { cliente_id: string; tipo: stri
 const mensagemDeErro = (erro: unknown) => (erro instanceof Error ? erro.message : typeof erro === "string" ? erro : "o Google não aceitou");
 
 // Respostas que a equipe aprovou no painel (conteudos.status = aprovado) vão ao Google
-export async function publicarRespostas(sb: SupabaseClient, executar: Executor, agora: Date, limite = 20): Promise<Resumo> {
+// ids: publica só estes itens (o botão "Publicar agora"). explicito: a equipe pediu este envio item a item,
+// então capa, logo e foto de perfil podem sair; a rotina automática nunca manda essas categorias.
+export type Opcoes = { ids?: string[]; explicito?: boolean };
+
+export async function publicarRespostas(sb: SupabaseClient, executar: Executor, agora: Date, limite = 20, opcoes: Opcoes = {}): Promise<Resumo> {
   const resumo = vazio();
-  const { data: conteudos, error } = await sb
+  let consulta = sb
     .from("conteudos")
     .select("id,cliente_id,avaliador,estrelas,review_id,texto,substitui_resposta")
     .eq("tipo", "resposta")
-    .eq("status", "aprovado")
-    .order("decidido_em", { ascending: true, nullsFirst: true })
-    .limit(limite);
+    .eq("status", "aprovado");
+  if (opcoes.ids) consulta = consulta.in("id", opcoes.ids);
+  const { data: conteudos, error } = await consulta.order("decidido_em", { ascending: true, nullsFirst: true }).limit(limite);
   if (error) throw new Error(error.message);
   if (!conteudos?.length) return resumo;
 
@@ -89,14 +93,11 @@ export async function publicarRespostas(sb: SupabaseClient, executar: Executor, 
 }
 
 // Fotos da fila (midias.status = na_fila). Logo e capa ficam na fila até haver pedido explícito.
-export async function publicarFotos(sb: SupabaseClient, executar: Executor, agora: Date, limite = 10): Promise<Resumo> {
+export async function publicarFotos(sb: SupabaseClient, executar: Executor, agora: Date, limite = 10, opcoes: Opcoes = {}): Promise<Resumo> {
   const resumo = vazio();
-  const { data: fotos, error } = await sb
-    .from("midias")
-    .select("id,cliente_id,url,categoria")
-    .eq("status", "na_fila")
-    .order("criado_em", { ascending: true })
-    .limit(limite * 3);
+  let consulta = sb.from("midias").select("id,cliente_id,url,categoria").eq("status", "na_fila");
+  if (opcoes.ids) consulta = consulta.in("id", opcoes.ids);
+  const { data: fotos, error } = await consulta.order("criado_em", { ascending: true }).limit(limite * 3);
   if (error) throw new Error(error.message);
   if (!fotos?.length) return resumo;
 
@@ -109,7 +110,7 @@ export async function publicarFotos(sb: SupabaseClient, executar: Executor, agor
   let enviadas = 0;
   for (const f of fotos) {
     if (enviadas >= limite) break;
-    if (!podeEnviarFoto(f.categoria)) {
+    if (!opcoes.explicito && !podeEnviarFoto(f.categoria)) {
       resumo.puladas += 1;
       continue;
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { apagarConteudo, decidirConteudo, editarConteudo } from "@/app/actions";
+import { apagarConteudo, decidirConteudo, editarConteudo, publicarAgora } from "@/app/actions";
 import { PreviaGoogle } from "./PreviaGoogle";
 import { dataCurta } from "@/lib/rotulos";
 import type { Resultado } from "@/lib/acoes-tipos";
@@ -117,6 +117,11 @@ export function ItemConteudo({
                   Recusar
                 </button>
               </>
+            )}
+            {c.tipo === "resposta" && c.status === "aprovado" && (
+              <button type="button" className="btn btn-primario" disabled={pendente} onClick={() => rodar(() => publicarAgora("resposta", c.id))}>
+                Publicar agora
+              </button>
             )}
             {(c.status === "aprovado" || c.status === "recusado") && (
               <button type="button" className="btn btn-discreto" disabled={pendente} onClick={() => rodar(() => decidirConteudo(c.id, "rascunho"))}>

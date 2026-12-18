@@ -11,6 +11,9 @@ import { conferirEntrada, conferirEscolha, type Conferida, type Resposta } from 
 import { DESFECHO_RESPOSTA, DESFECHO_TROCA, limparDesfecho } from "@/lib/avaliacoes-ruins";
 import { conferirNumeros, eClientePadrao } from "@/lib/rotina";
 import { esquecerEspelhoDoCliente } from "@/lib/espelho-gbp-cache";
+import { createClient } from "@supabase/supabase-js";
+import { clienteComposio } from "@/lib/gbp-composio";
+import { publicarFotos, publicarRespostas, type Executor } from "@/lib/gbp-publicar";
 import type { PayloadApprove, PayloadChoose, PayloadInput } from "@/lib/tipos";
 
 const DEMO: Resultado = { erro: "Modo demonstração: conecte o Supabase para salvar." };
@@ -21,6 +24,35 @@ const PAPEIS = ["admin", "editor", "leitura"] as const;
 
 function atualizar() {
   revalidatePath("/", "layout");
+}
+
+// Publicar agora: manda ao Google, neste clique, uma resposta aprovada ou uma foto da fila, sem esperar a rotina das 03:00.
+// Só segue quem enxerga o item no banco (a equipe). Capa, logo e foto de perfil saem só por este pedido.
+export async function publicarAgora(tipo: "resposta" | "foto", id: string): Promise<Resultado> {
+  if (modoDemonstracao()) return DEMO;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { erro: "Este item não existe mais. Atualize a página." };
+  const sb = await supabaseServidor();
+  const { data: usuario } = await sb.auth.getUser();
+  if (!usuario.user) return { erro: "Entre no painel para publicar." };
+  const { data: visivel } = await sb.from(tipo === "resposta" ? "conteudos" : "midias").select("id").eq("id", id).maybeSingle();
+  if (!visivel) return { erro: "Sem permissão ou o item já mudou. Atualize a página." };
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const chaveServico = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !chaveServico) return { erro: "Faltam as chaves do servidor para publicar." };
+  const admin = createClient(url, chaveServico, { auth: { persistSession: false, autoRefreshToken: false } });
+  const composio = clienteComposio();
+  const executar: Executor = (slug, args) => composio.tools.execute(slug, args);
+  const agora = new Date();
+  const resumo =
+    tipo === "resposta"
+      ? await publicarRespostas(admin, executar, agora, 1, { ids: [id] })
+      : await publicarFotos(admin, executar, agora, 1, { ids: [id], explicito: true });
+  atualizar();
+  if (resumo.publicadas > 0) return { ok: true };
+  if (resumo.puladas > 0) return { erro: "Não publicado: falta a conta do Google deste perfil." };
+  if (resumo.recusadas > 0) return { erro: "Não publicado: o texto não pode ser enviado como está. Veja o histórico do cliente." };
+  return { erro: "O Google não aceitou agora. Veja o histórico do cliente." };
 }
 
 // Atualizar agora: esquece a leitura guardada deste cliente e refaz a leitura no Google na próxima carga.

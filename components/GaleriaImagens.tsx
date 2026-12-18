@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { registrarMidia, retirarMidia } from "@/app/actions";
+import { publicarAgora, registrarMidia, retirarMidia } from "@/app/actions";
 import { prepararImagem, tamanho } from "@/lib/imagem";
 import { dataCurta } from "@/lib/rotulos";
 import { supabaseNavegador } from "@/lib/supabase-navegador";
@@ -30,7 +30,7 @@ function CartaoMidia({ m, podeEditar }: { m: Midia; podeEditar: boolean }) {
       <p className="pend-meta">
         <span className="etiqueta">{capa ? "Capa" : "Galeria"}</span>
         {m.status === "na_fila" ? (
-          <span className="etiqueta etiqueta-media">Na fila, vai na próxima rodada</span>
+          <span className="etiqueta etiqueta-media">{capa ? "Capa só sai com Publicar agora" : "Na fila, vai na próxima rodada"}</span>
         ) : (
           <span className="etiqueta etiqueta-concluida">Enviada{m.enviada_em ? ` em ${dataCurta(m.enviada_em)}` : ""}</span>
         )}
@@ -51,6 +51,21 @@ function CartaoMidia({ m, podeEditar }: { m: Midia; podeEditar: boolean }) {
           }
         >
           Retirar da fila
+        </button>
+      )}
+      {podeEditar && m.status === "na_fila" && (
+        <button
+          type="button"
+          className="btn btn-primario"
+          disabled={pendente}
+          onClick={() =>
+            iniciar(async () => {
+              const r = await publicarAgora("foto", m.id);
+              setErro(r.erro ?? null);
+            })
+          }
+        >
+          Publicar agora
         </button>
       )}
       {erro && (
