@@ -9,6 +9,7 @@ import {
   etiquetaDoEspelho,
   fotosDoGoogle,
   idDoLocal,
+  logoDoGoogle,
   notaDoGoogle,
   type ExtrasGoogle,
   type LocalGoogle,
@@ -26,7 +27,7 @@ export type Espelho = {
 };
 
 // Resultado para quem chama: sem conexão (nada a espelhar), falha total ou espelho pronto
-export type ResultadoEspelho = { tipo: "sem_conexao" } | { tipo: "falhou" } | { tipo: "ok"; espelho: Espelho };
+export type ResultadoEspelho = { tipo: "sem_conexao" } | { tipo: "falhou"; motivo: string } | { tipo: "ok"; espelho: Espelho };
 
 // Um dia: dentro do limite de cache que o Google permite para o conteúdo, e suficiente para o painel
 const REVALIDAR_SEGUNDOS = 60 * 60 * 24;
@@ -56,6 +57,8 @@ async function lerEspelhoNoGoogle(conexaoId: string, conta: string, gbpLocation:
   ]);
   const agora = Date.now();
   const extras: ExtrasGoogle = {};
+  // Sem leitura de mídias (falhou), a logo fica de fora e o painel usa a última guardada
+  if (midias) extras.logo = logoDoGoogle(midias);
   if (atributos) Object.assign(extras, atributosDoGoogle(atributos));
   if (avaliacoes) {
     extras.avaliacoes = avaliacoesDoGoogle(avaliacoes.reviews, agora);
@@ -91,8 +94,9 @@ export async function espelhoDoGoogle(conexaoId: string | null, conta: string | 
   try {
     return { tipo: "ok", espelho: await cacheDoCliente(conexaoId)(conexaoId, conta, gbpLocation) };
   } catch (e) {
-    console.error("espelho do Google:", e instanceof Error ? e.message : e);
-    return { tipo: "falhou" };
+    const motivo = e instanceof Error ? e.message : String(e);
+    console.error("espelho do Google:", motivo);
+    return { tipo: "falhou", motivo: motivo.slice(0, 240) };
   }
 }
 

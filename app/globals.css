@@ -5882,6 +5882,14 @@ body:has(.tema-claro) {
   aspect-ratio: 16 / 8;
   background: linear-gradient(135deg, #e8f0fe 0%, #f1f3f4 100%);
 }
+.tema-claro .conta-capa-texto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e8eaed, #dadce0);
+  color: #5f6368;
+  font-size: 0.8rem;
+}
 .tema-claro .conta-capa img {
   display: block;
   width: 100%;
@@ -5930,6 +5938,13 @@ body:has(.tema-claro) {
   color: var(--azul-escuro);
   font-family: "Schibsted Grotesk", system-ui, sans-serif;
   font-weight: 700;
+}
+.tema-claro .conta-logo-vazio {
+  padding: 0.2rem;
+  font-size: 0.55rem;
+  line-height: 1.1;
+  text-align: center;
+  color: #5f6368;
 }
 .tema-claro .conta-logo img {
   width: 100%;
@@ -6053,6 +6068,13 @@ body:has(.tema-claro) {
   font-family: "Schibsted Grotesk", system-ui, sans-serif;
   font-size: 1.25rem;
   font-weight: 700;
+}
+.tema-claro .gcartao-logo-vazio {
+  padding: 0.2rem;
+  font-size: 0.62rem;
+  line-height: 1.1;
+  text-align: center;
+  color: #5f6368;
 }
 .tema-claro .gcartao-logo img {
   width: 100%;

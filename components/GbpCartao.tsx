@@ -49,6 +49,8 @@ export function GbpCartao({
 }) {
   const titulo = dados?.titulo || cliente.nome;
   const capa = dados ? (capaReal(dados.fotos)?.url ?? capaReserva) : capaReserva;
+  // A logo do Google; sem ela, a foto cadastrada no Painel
+  const logo = dados?.logo ?? fotoReserva;
   const notaMostrada = dados && dados.nota !== null ? { nota: dados.nota, total: dados.total_avaliacoes } : nota;
   const categoria = dados?.categoria ?? cliente.categoria;
   const { visiveis, restantes } = categoriasDoCartao(dados, 6);
@@ -64,7 +66,7 @@ export function GbpCartao({
           // eslint-disable-next-line @next/next/no-img-element
           <img className="gcartao-capa" src={capa} alt="" referrerPolicy="no-referrer" />
         ) : (
-          <div className="gcartao-capa gcartao-sem-capa">Sem capa cadastrada</div>
+          <div className="gcartao-capa gcartao-sem-capa">{dados ? "Sem capa no Google" : "Sem capa cadastrada"}</div>
         )}
         {status && (
           <div className="gperfil-status">
@@ -78,9 +80,11 @@ export function GbpCartao({
       </div>
       <div className="gcartao-corpo">
         <span className="gcartao-logo" aria-hidden="true">
-          {fotoReserva ? (
+          {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={fotoReserva} alt="" />
+            <img src={logo} alt="" />
+          ) : dados ? (
+            <span className="gcartao-logo-vazio">Sem logo</span>
           ) : (
             iniciais(titulo)
           )}

@@ -401,7 +401,11 @@ export const contarNovidadesNaoVistas = cache(async (email: string): Promise<num
 // o que ele não respondeu fica com a leitura guardada e aparece como aviso. Sem a leitura guardada e sem Google: null.
 function montarPerfil(guardado: PerfilLido | null, resultado: ResultadoEspelho): PerfilLido | null {
   if (resultado.tipo === "sem_conexao") return guardado;
-  if (resultado.tipo === "falhou") return guardado ? { ...guardado, fonte: "guardado" } : null;
+  if (resultado.tipo === "falhou") {
+    // Com leitura guardada, mostra a guardada e o motivo; sem ela, mostra o motivo para não ficar tudo em branco
+    if (guardado) return { ...guardado, fonte: "guardado", motivo: resultado.motivo };
+    return { lido_em: "", dados: normalizarPerfil({}), fonte: "falhou", motivo: resultado.motivo };
+  }
   const { espelho } = resultado;
   const base = guardado?.dados ?? normalizarPerfil({});
   return {

@@ -11,6 +11,7 @@ import {
   fotosDoGoogle,
   horarioDoGoogle,
   idDoLocal,
+  logoDoGoogle,
   notaDoGoogle,
   servicosDoGoogle,
   urlDaFoto,
@@ -189,6 +190,23 @@ test("atributosDoGoogle ignora ENUM sem valor conhecido e não mostra bandeira q
     { name: "attributes/pay_credit_card_types_accepted", value_type: "REPEATED_ENUM", repeated_enum_value: { set_values: [], unset_values: ["visa"] } },
   ]);
   assert.deepEqual(r.atributos, []);
+});
+
+test("logoDoGoogle pega a mídia PROFILE (o círculo do perfil) e não confunde com a capa", () => {
+  const midias = [
+    { google_url: "https://lh3.googleusercontent.com/capa=s0", media_format: "PHOTO", location_association: { category: "COVER" } },
+    { google_url: "https://lh3.googleusercontent.com/logo=s0", media_format: "PHOTO", location_association: { category: "PROFILE" } },
+  ] as unknown as Parameters<typeof logoDoGoogle>[0];
+  assert.equal(logoDoGoogle(midias), "https://lh3.googleusercontent.com/logo=s300");
+  assert.equal(logoDoGoogle([midias[0]]), null);
+  assert.equal(logoDoGoogle([]), null);
+});
+
+test("espelharPerfil aplica a logo do Google e deixa a anterior quando ela não veio", () => {
+  const base = normalizarPerfil({ logo: "https://antiga.example/logo.png" });
+  assert.equal(espelharPerfil(base, null, null, { logo: "https://nova.example/logo=s300" }).logo, "https://nova.example/logo=s300");
+  assert.equal(espelharPerfil(base, null, null, { logo: null }).logo, null);
+  assert.equal(espelharPerfil(base, null, null, {}).logo, "https://antiga.example/logo.png");
 });
 
 test("notaDoGoogle arredonda para uma casa e não mostra nota sem avaliações", () => {

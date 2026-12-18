@@ -146,6 +146,7 @@ export type AvaliacaoGoogle = {
 
 // O que o Google devolve além do local e das fotos. Cada parte entra só se foi lida nesta rodada.
 export type ExtrasGoogle = {
+  logo?: string | null;
   atributos?: string[];
   links?: Record<string, string>;
   avaliacoes?: AvaliacaoPerfil[];
@@ -296,7 +297,13 @@ export function urlDaFoto(url: string, lado: number): string {
   return /=s\d+$/.test(url) ? url.replace(/=s\d+$/, `=s${lado}`) : url;
 }
 
-// Capa sempre; fachada e demais fotos só dentro da janela. Logo e foto de perfil não entram aqui (têm espaço próprio no painel).
+// A logo é a mídia de categoria PROFILE (o círculo do perfil no Google). Sem ela, o painel mostra "Sem logo".
+export function logoDoGoogle(midias: MidiaGoogle[]): string | null {
+  const logo = midias.find((m) => m.location_association?.category === "PROFILE" && m.google_url && (!m.media_format || m.media_format === "PHOTO"));
+  return logo?.google_url ? urlDaFoto(logo.google_url, 300) : null;
+}
+
+// Capa sempre; fachada e demais fotos só dentro da janela. A logo (PROFILE) e a foto de perfil não entram aqui.
 export function fotosDoGoogle(midias: MidiaGoogle[], agoraMs: number, janelaDias = JANELA_FOTOS_DIAS): FotoPerfil[] {
   const corte = agoraMs - janelaDias * 86_400_000;
   const fotos: FotoPerfil[] = [];
@@ -351,6 +358,7 @@ export function espelharPerfil(
   }
   if (fotos) saida.fotos = fotos;
   if (extras) {
+    if (extras.logo !== undefined) saida.logo = extras.logo;
     if (extras.atributos !== undefined) {
       saida.atributos = extras.atributos;
       saida.atributos_total = extras.atributos.length;

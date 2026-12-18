@@ -26,6 +26,7 @@ export type PostPerfil = { texto: string; data: string; imagem?: string | null }
 
 export type DadosPerfil = {
   titulo: string;
+  logo?: string | null; // a logo do perfil no Google (mídia PROFILE); null = o cliente não tem logo lá
   categoria: string | null;
   categorias_extras: string[];
   endereco: string;
@@ -49,12 +50,14 @@ export type DadosPerfil = {
 };
 
 // fonte: "google" = tudo lido do Google agora; "google-parcial" = parte não respondeu (ver falhas); "guardado" = Google não respondeu, mostra a última leitura salva
+// falhou: o Google não respondeu e não há leitura guardada; "motivo" diz o erro para o painel mostrar.
 export type PerfilLido = {
   lido_em: string;
   dados: DadosPerfil;
   demonstracao?: boolean;
-  fonte?: "google" | "google-parcial" | "guardado";
+  fonte?: "google" | "google-parcial" | "guardado" | "falhou";
   falhas?: string[];
+  motivo?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -75,6 +78,7 @@ export function normalizarPerfil(bruto: unknown): DadosPerfil {
   for (const [k, v] of Object.entries(objeto(d.links))) if (typeof v === "string" && /^https?:\/\//.test(v)) links[k] = v;
   return {
     titulo: texto(d.titulo),
+    logo: textoOuNulo(d.logo),
     categoria: textoOuNulo(d.categoria),
     categorias_extras: listaDeTextos(d.categorias_extras),
     endereco: texto(d.endereco),

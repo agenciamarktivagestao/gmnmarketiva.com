@@ -33,6 +33,8 @@ export function CartaoConta({
 }) {
   const titulo = dados?.titulo || cliente.nome;
   const capa = dados ? (capaReal(dados.fotos)?.url ?? capaReserva) : capaReserva;
+  // A logo do Google; sem ela, a foto cadastrada no Painel
+  const logo = dados?.logo ?? fotoReserva;
   const notaMostrada = dados && dados.nota !== null ? { nota: dados.nota, total: dados.total_avaliacoes } : nota;
   const { visiveis, restantes } = categoriasDoCartao(dados, 3);
   const selos = selosDoPerfil(dados);
@@ -44,6 +46,8 @@ export function CartaoConta({
         {capa ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={capa} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        ) : dados ? (
+          <span className="conta-capa-vazia conta-capa-texto">Sem capa no Google</span>
         ) : (
           <span className="conta-capa-vazia" aria-hidden="true" />
         )}
@@ -54,9 +58,11 @@ export function CartaoConta({
       </span>
       <span className="conta-corpo">
         <span className="conta-logo" aria-hidden="true">
-          {fotoReserva ? (
+          {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={fotoReserva} alt="" loading="lazy" />
+            <img src={logo} alt="" loading="lazy" />
+          ) : dados ? (
+            <span className="conta-logo-vazio">Sem logo</span>
           ) : (
             iniciais(titulo)
           )}
