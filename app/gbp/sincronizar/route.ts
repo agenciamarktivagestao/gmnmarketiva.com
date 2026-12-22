@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServidor } from "@/lib/supabase";
 import { janelaSincronia } from "@/lib/gbp";
-import { clienteComposio, lerMetricasDiarias } from "@/lib/gbp-composio";
+import { clienteComposio, lerMetricasDiarias, usuarioDaConexao } from "@/lib/gbp-composio";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -29,9 +29,12 @@ export async function POST(request: NextRequest) {
     sb.from("gbp_conexoes").update({ ultimo_erro: mensagem.slice(0, 300) }).eq("cliente_id", cliente);
 
   try {
+    const composio = clienteComposio();
+    const usuario = await usuarioDaConexao(composio, conexao.composio_conexao_id);
     const dias = await lerMetricasDiarias(
-      clienteComposio(),
+      composio,
       conexao.composio_conexao_id,
+      usuario,
       perfil.gbp_location,
       janelaSincronia(new Date()),
     );

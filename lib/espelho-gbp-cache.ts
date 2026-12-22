@@ -2,7 +2,7 @@
 // O local é o essencial: se ele falha, nada é guardado e o painel mostra a última leitura salva.
 // Fotos, atributos e avaliações são opcionais: se uma falha, o resto segue e a parte que falhou aparece como aviso.
 import { unstable_cache, updateTag } from "next/cache";
-import { clienteComposio, lerAtributosGoogle, lerAvaliacoesGoogle, lerLocalGoogle, lerMidiasGoogle } from "./gbp-composio.ts";
+import { clienteComposio, lerAtributosGoogle, lerAvaliacoesGoogle, lerLocalGoogle, lerMidiasGoogle, usuarioDaConexao } from "./gbp-composio.ts";
 import {
   atributosDoGoogle,
   avaliacoesDoGoogle,
@@ -40,18 +40,19 @@ async function lerEspelhoNoGoogle(conexaoId: string, conta: string, gbpLocation:
   const nome = nomeDoLocal(conta, gbpLocation);
   if (!localId || !nome) throw new Error("Cliente sem local válido no Google");
   const composio = clienteComposio();
+  const usuario = await usuarioDaConexao(composio, conexaoId);
   const falhas: string[] = [];
   const [local, midias, atributos, avaliacoes] = await Promise.all([
-    lerLocalGoogle(composio, conexaoId, localId),
-    lerMidiasGoogle(composio, conexaoId, nome).catch(() => {
+    lerLocalGoogle(composio, conexaoId, usuario, localId),
+    lerMidiasGoogle(composio, conexaoId, usuario, nome).catch(() => {
       falhas.push("fotos");
       return null;
     }),
-    lerAtributosGoogle(composio, conexaoId, localId).catch(() => {
+    lerAtributosGoogle(composio, conexaoId, usuario, localId).catch(() => {
       falhas.push("atributos e links");
       return null;
     }),
-    lerAvaliacoesGoogle(composio, conexaoId, nome).catch(() => {
+    lerAvaliacoesGoogle(composio, conexaoId, usuario, nome).catch(() => {
       falhas.push("avaliações");
       return null;
     }),
