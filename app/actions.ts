@@ -12,8 +12,8 @@ import { DESFECHO_RESPOSTA, DESFECHO_TROCA, limparDesfecho } from "@/lib/avaliac
 import { conferirNumeros, eClientePadrao } from "@/lib/rotina";
 import { esquecerEspelhoDoCliente } from "@/lib/espelho-gbp-cache";
 import { createClient } from "@supabase/supabase-js";
-import { clienteComposio } from "@/lib/gbp-composio";
-import { publicarFotos, publicarRespostas, type Executor } from "@/lib/gbp-publicar";
+import { clienteComposio, executorDoComposio } from "@/lib/gbp-composio";
+import { motivoDeFalhaComposio, publicarFotos, publicarRespostas, type Resumo } from "@/lib/gbp-publicar";
 import type { PayloadApprove, PayloadChoose, PayloadInput } from "@/lib/tipos";
 
 const DEMO: Resultado = { erro: "Modo demonstração: conecte o Supabase para salvar." };
@@ -41,18 +41,24 @@ export async function publicarAgora(tipo: "resposta" | "foto", id: string): Prom
   const chaveServico = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !chaveServico) return { erro: "Faltam as chaves do servidor para publicar." };
   const admin = createClient(url, chaveServico, { auth: { persistSession: false, autoRefreshToken: false } });
-  const composio = clienteComposio();
-  const executar: Executor = (slug, args) => composio.tools.execute(slug, args);
   const agora = new Date();
-  const resumo =
-    tipo === "resposta"
-      ? await publicarRespostas(admin, executar, agora, 1, { ids: [id] })
-      : await publicarFotos(admin, executar, agora, 1, { ids: [id], explicito: true });
+  let resumo: Resumo;
+  try {
+    const executar = executorDoComposio(clienteComposio());
+    resumo =
+      tipo === "resposta"
+        ? await publicarRespostas(admin, executar, agora, 1, { ids: [id] })
+        : await publicarFotos(admin, executar, agora, 1, { ids: [id], explicito: true });
+  } catch (e) {
+    atualizar();
+    return { erro: motivoDeFalhaComposio(e, "publicação no Google") };
+  }
   atualizar();
   if (resumo.publicadas > 0) return { ok: true };
   if (resumo.puladas > 0) return { erro: "Não publicado: falta a conta do Google deste perfil." };
   if (resumo.recusadas > 0) return { erro: "Não publicado: o texto não pode ser enviado como está. Veja o histórico do cliente." };
-  return { erro: "O Google não aceitou agora. Veja o histórico do cliente." };
+  // Motivo que o Composio ou o Google deu (versão, usuário, conexão ou a própria recusa)
+  return { erro: resumo.motivos[0] ?? "O Google não aceitou agora. Veja o histórico do cliente." };
 }
 
 // Atualizar agora: esquece a leitura guardada deste cliente e refaz a leitura no Google na próxima carga.

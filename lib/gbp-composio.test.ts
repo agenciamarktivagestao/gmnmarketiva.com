@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { argumentosMetricas, extrairDiario, SLUG_METRICAS_DIARIAS } from "./gbp-composio.ts";
+import type { Composio } from "@composio/core";
+import { argumentosMetricas, executorDoComposio, extrairDiario, SLUG_METRICAS_DIARIAS } from "./gbp-composio.ts";
 import { METRICAS_GBP } from "./gbp.ts";
 
 // Formato real devolvido pelo Composio para GOOGLE_BUSINESS_PROFILE_GET_DAILY_METRICS (dados do perfil de teste).
@@ -70,4 +71,59 @@ test("extrairDiario aceita resposta vazia e devolve zeros", () => {
   const dias = extrairDiario({}, { inicio: "2026-11-01", fim: "2026-11-03" });
   assert.equal(dias.length, 3);
   assert.ok(dias.every((d) => d.rotas === 0 && d.buscaPc === 0));
+});
+
+// Cliente falso: só o que o executor usa (busca da conexão pela API crua e execução da ação).
+function composioFalso(buscar: (id: string) => Promise<unknown>) {
+  const execucoes: { slug: string; args: Record<string, unknown> }[] = [];
+  const buscas: string[] = [];
+  const composio = {
+    getClient: () => ({
+      connectedAccounts: {
+        retrieve: (id: string) => {
+          buscas.push(id);
+          return buscar(id);
+        },
+      },
+    }),
+    tools: {
+      execute: async (slug: string, args: Record<string, unknown>) => {
+        execucoes.push({ slug, args });
+        return { successful: true, data: {} };
+      },
+    },
+  };
+  return { composio: composio as unknown as Composio, execucoes, buscas };
+}
+
+test("escrita pela conexão leva o dono da API, sem flag nem versão de leitura", async () => {
+  const { composio, execucoes } = composioFalso(async (id) => ({ id, user_id: "dono-x" }));
+  const executar = executorDoComposio(composio);
+  await executar("GOOGLE_BUSINESS_PROFILE_UPDATE_REVIEW_REPLY", { connectedAccountId: "conn_1", arguments: { comment: "Obrigado" } });
+  assert.deepEqual(execucoes[0].args, { connectedAccountId: "conn_1", userId: "dono-x", arguments: { comment: "Obrigado" } });
+});
+
+test("o dono é buscado uma vez por conexão, não a cada ação", async () => {
+  const { composio, buscas } = composioFalso(async (id) => ({ id, user_id: "dono-x" }));
+  const executar = executorDoComposio(composio);
+  await executar("SLUG_A", { connectedAccountId: "conn_1", arguments: {} });
+  await executar("SLUG_B", { connectedAccountId: "conn_1", arguments: {} });
+  assert.deepEqual(buscas, ["conn_1"]);
+});
+
+test("ação sem conexão passa sem buscar dono", async () => {
+  const { composio, execucoes, buscas } = composioFalso(async () => ({}));
+  const executar = executorDoComposio(composio);
+  await executar("SLUG_BUSCA", { arguments: { textQuery: "padaria" } });
+  assert.deepEqual(execucoes[0].args, { arguments: { textQuery: "padaria" } });
+  assert.deepEqual(buscas, []);
+});
+
+test("conexão que o Composio não acha: a falha chega a quem chamou", async () => {
+  const { composio, execucoes } = composioFalso(async () => {
+    throw Object.assign(new Error("404"), { status: 404 });
+  });
+  const executar = executorDoComposio(composio);
+  await assert.rejects(executar("SLUG", { connectedAccountId: "conn_x", arguments: {} }), /não encontrada no Composio/);
+  assert.equal(execucoes.length, 0, "nenhuma ação roda sem dono");
 });

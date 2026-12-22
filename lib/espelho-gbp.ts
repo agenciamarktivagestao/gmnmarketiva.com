@@ -313,6 +313,9 @@ export function motivoDaFalha(motivo: string): string {
   return motivo;
 }
 
+// Só a leitura completa vai ao cache. Com alguma parte que o Google não respondeu, a próxima carga tenta de novo.
+export const podeGuardarEspelho = (falhas: string[]): boolean => falhas.length === 0;
+
 // Capa sempre; fachada e demais fotos só dentro da janela. A logo (PROFILE) e a foto de perfil não entram aqui.
 export function fotosDoGoogle(midias: MidiaGoogle[], agoraMs: number, janelaDias = JANELA_FOTOS_DIAS): FotoPerfil[] {
   const corte = agoraMs - janelaDias * 86_400_000;

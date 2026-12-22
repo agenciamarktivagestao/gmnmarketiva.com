@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Executor } from "./gbp-publicar.ts";
+import { executarSeguro, mensagemDeErro, type Executor } from "./gbp-publicar.ts";
 
 export const SLUG_LISTAR_DRIVE = "GOOGLEDRIVE_FIND_FILE";
 export const SLUG_BAIXAR_DRIVE = "GOOGLEDRIVE_DOWNLOAD_FILE";
@@ -38,7 +38,8 @@ export function linkDeDownload(r: unknown): string | null {
   return conteudo?.s3url ?? null;
 }
 
-export type ResumoDrive = { importadas: number; ja_estavam: number; falhas: number; pastas_sem_id: number };
+// motivos: o texto de cada leitura do Drive que falhou
+export type ResumoDrive = { importadas: number; ja_estavam: number; falhas: number; pastas_sem_id: number; motivos: string[] };
 
 // Coloca na fila de envio as imagens novas de cada pasta do Drive. Limite por execução para não estourar o tempo.
 export async function importarDoDrive(
@@ -48,7 +49,7 @@ export async function importarDoDrive(
   agora: Date,
   limite = 10,
 ): Promise<ResumoDrive> {
-  const resumo: ResumoDrive = { importadas: 0, ja_estavam: 0, falhas: 0, pastas_sem_id: 0 };
+  const resumo: ResumoDrive = { importadas: 0, ja_estavam: 0, falhas: 0, pastas_sem_id: 0, motivos: [] };
   const { data: clientes, error } = await sb.from("clientes").select("id,drive_pasta_id").not("drive_pasta_id", "is", null);
   if (error) throw new Error(error.message);
 
@@ -59,12 +60,15 @@ export async function importarDoDrive(
       resumo.pastas_sem_id += 1;
       continue;
     }
-    const lista = await executar(SLUG_LISTAR_DRIVE, {
-      connectedAccountId: conexaoDrive,
-      arguments: { q: consulta, fields: "files(id,name,mimeType)", pageSize: 100 },
-    });
+    const lista = await executarSeguro(
+      executar,
+      SLUG_LISTAR_DRIVE,
+      { connectedAccountId: conexaoDrive, arguments: { q: consulta, fields: "files(id,name,mimeType)", pageSize: 100 } },
+      "leitura do Drive",
+    );
     if (!lista.successful) {
       resumo.falhas += 1;
+      resumo.motivos.push(mensagemDeErro(lista.error));
       continue;
     }
     const arquivos = arquivosDaResposta(lista);
@@ -80,10 +84,11 @@ export async function importarDoDrive(
         continue;
       }
       if (resumo.importadas >= limite) break;
-      const baixa = await executar(SLUG_BAIXAR_DRIVE, { connectedAccountId: conexaoDrive, arguments: { fileId: f.id } });
+      const baixa = await executarSeguro(executar, SLUG_BAIXAR_DRIVE, { connectedAccountId: conexaoDrive, arguments: { fileId: f.id } }, "leitura do Drive");
       const link = baixa.successful ? linkDeDownload(baixa) : null;
       if (!link) {
         resumo.falhas += 1;
+        if (!baixa.successful) resumo.motivos.push(mensagemDeErro(baixa.error));
         continue;
       }
       const resposta = await fetch(link);

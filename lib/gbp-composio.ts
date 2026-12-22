@@ -13,6 +13,7 @@ import {
   type LocalGoogle,
   type MidiaGoogle,
 } from "./espelho-gbp.ts";
+import type { Executor } from "./gbp-publicar.ts";
 
 // Dono da conexão no Composio. Com connectedAccountId, a chamada exige o usuário dono: 'default' não serve
 // para a conexão do painel. O SDK esconde esse campo na resposta, então lemos da API crua (user_id).
@@ -170,4 +171,20 @@ export async function lerAvaliacoesGoogle(
   if (!r.successful || !r.data) throw new Error(`Composio recusou a leitura das avaliações: ${r.error ?? "resposta vazia"}`);
   const dados = r.data as { reviews?: AvaliacaoGoogle[] | null; average_rating?: number | null; total_review_count?: number | null };
   return { reviews: dados.reviews ?? [], media: dados.average_rating ?? null, total: dados.total_review_count ?? 0 };
+}
+
+// Executor das escritas e da leitura do Drive. Quando a ação usa uma conexão, o dono (userId) vem da API,
+// como nas leituras. Sem dangerouslySkipVersionCheck: sem versão fixada, o Composio recusa e o erro chega legível.
+export function executorDoComposio(composio: Composio): Executor {
+  const donos = new Map<string, Promise<string>>();
+  return (slug, args) => {
+    const conexao = args.connectedAccountId;
+    if (!conexao) return composio.tools.execute(slug, { arguments: args.arguments });
+    let dono = donos.get(conexao);
+    if (!dono) {
+      dono = usuarioDaConexao(composio, conexao);
+      donos.set(conexao, dono);
+    }
+    return dono.then((userId) => composio.tools.execute(slug, { connectedAccountId: conexao, userId, arguments: args.arguments }));
+  };
 }

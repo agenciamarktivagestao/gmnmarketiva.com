@@ -12,6 +12,7 @@ import {
   logoDoGoogle,
   motivoDaFalha,
   notaDoGoogle,
+  podeGuardarEspelho,
   type ExtrasGoogle,
   type LocalGoogle,
 } from "./espelho-gbp.ts";
@@ -32,8 +33,17 @@ export type ResultadoEspelho = { tipo: "sem_conexao" } | { tipo: "falhou"; motiv
 
 // Um dia: dentro do limite de cache que o Google permite para o conteúdo, e suficiente para o painel
 const REVALIDAR_SEGUNDOS = 60 * 60 * 24;
-// v3: a leitura passou a trazer a logo (mídia PROFILE). Leituras v2 não têm logo: esta chave as deixa para trás.
-const CHAVE_CACHE = "espelho-gbp-v3";
+// v4: leituras com parte faltando deixaram de ser guardadas. As v3 podem ter partes faltando por um dia: esta chave as deixa para trás.
+const CHAVE_CACHE = "espelho-gbp-v4";
+
+// Leitura com parte que o Google não respondeu: o painel recebe o que chegou, mas o erro impede a gravação no cache
+class EspelhoParcial extends Error {
+  readonly espelho: Espelho;
+  constructor(espelho: Espelho) {
+    super("leitura parcial do Google: não guardada no cache");
+    this.espelho = espelho;
+  }
+}
 
 async function lerEspelhoNoGoogle(conexaoId: string, conta: string, gbpLocation: string): Promise<Espelho> {
   const localId = idDoLocal(gbpLocation);
@@ -67,13 +77,16 @@ async function lerEspelhoNoGoogle(conexaoId: string, conta: string, gbpLocation:
     extras.nota = notaDoGoogle(avaliacoes.media);
     extras.total_avaliacoes = avaliacoes.total;
   }
-  return {
+  const espelho: Espelho = {
     local,
     fotos: midias ? fotosDoGoogle(midias, agora) : null,
     extras,
     falhas,
     espelhado_em: new Date(agora).toISOString(),
   };
+  // Com alguma parte faltando, a leitura não vai ao cache: a próxima carga tenta o Google de novo
+  if (!podeGuardarEspelho(falhas)) throw new EspelhoParcial(espelho);
+  return espelho;
 }
 
 // Cada cliente tem o próprio cache, com a etiqueta dele: o botão "atualizar agora" refaz só o cliente aberto.
@@ -96,6 +109,7 @@ export async function espelhoDoGoogle(conexaoId: string | null, conta: string | 
   try {
     return { tipo: "ok", espelho: await cacheDoCliente(conexaoId)(conexaoId, conta, gbpLocation) };
   } catch (e) {
+    if (e instanceof EspelhoParcial) return { tipo: "ok", espelho: e.espelho };
     const motivo = e instanceof Error ? e.message : String(e);
     console.error("espelho do Google:", motivo);
     return { tipo: "falhou", motivo: motivoDaFalha(motivo).slice(0, 240) };

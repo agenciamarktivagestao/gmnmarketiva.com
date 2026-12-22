@@ -7,9 +7,10 @@ export type Executor = (
   args: { connectedAccountId?: string; arguments: Record<string, unknown> },
 ) => Promise<{ successful: boolean; error?: unknown }>;
 
-export type Resumo = { publicadas: number; recusadas: number; falhas: number; puladas: number };
+// motivos: o texto de cada ação que falhou (o painel mostra o primeiro)
+export type Resumo = { publicadas: number; recusadas: number; falhas: number; puladas: number; motivos: string[] };
 
-const vazio = (): Resumo => ({ publicadas: 0, recusadas: 0, falhas: 0, puladas: 0 });
+const vazio = (): Resumo => ({ publicadas: 0, recusadas: 0, falhas: 0, puladas: 0, motivos: [] });
 
 // Registra no histórico do painel o que a rotina fez (aparece no perfil e em Últimos 7 dias)
 async function registrar(sb: SupabaseClient, e: { cliente_id: string; tipo: string; resumo: string; ok: boolean; agora: Date }) {
@@ -23,7 +24,65 @@ async function registrar(sb: SupabaseClient, e: { cliente_id: string; tipo: stri
   });
 }
 
-const mensagemDeErro = (erro: unknown) => (erro instanceof Error ? erro.message : typeof erro === "string" ? erro : "o Google não aceitou");
+export const mensagemDeErro = (erro: unknown) => (erro instanceof Error ? erro.message : typeof erro === "string" ? erro : "o Google não aceitou");
+
+// Texto legível para o painel e o histórico quando o Composio recusa ou não consegue executar uma ação
+export function motivoDeFalhaComposio(erro: unknown, acao: string): string {
+  const texto = erro instanceof Error ? erro.message : typeof erro === "string" ? erro : "";
+  const cabeca = `${acao} indisponível`;
+  if ((erro as { name?: string } | null)?.name === "ComposioToolVersionRequiredError" || /Toolkit version not specified/i.test(texto)) {
+    return `${cabeca}: versão do toolkit não configurada`;
+  }
+  if (/User ID is required/i.test(texto)) return `${cabeca}: usuário dono da conexão não informado`;
+  if (/COMPOSIO_API_KEY não configurada/.test(texto)) return `${cabeca}: a COMPOSIO_API_KEY não está configurada na Vercel`;
+  if (/invalid api key/i.test(texto)) return `${cabeca}: a chave do Composio foi recusada`;
+  if (/não encontrada no Composio|No connected account found/i.test(texto)) return `${cabeca}: conexão do Google não encontrada no Composio`;
+  if (/sem usuário dono/.test(texto)) return `${cabeca}: a conexão não informa o usuário dono`;
+  return `${cabeca}: erro inesperado${texto ? ` (${texto.slice(0, 120)})` : ""}`;
+}
+
+// Uma ação que falha (erro lançado ou recusa do Composio) vira resultado de falha com texto legível.
+// Assim uma escrita ruim não derruba as outras da mesma rodada.
+export async function executarSeguro(
+  executar: Executor,
+  slug: string,
+  args: Parameters<Executor>[1],
+  acao: string,
+): Promise<{ successful: boolean; error?: unknown; data?: unknown }> {
+  try {
+    const r = await executar(slug, args);
+    return r.successful ? r : { successful: false, error: `${acao} recusada: ${mensagemDeErro(r.error)}` };
+  } catch (e) {
+    return { successful: false, error: motivoDeFalhaComposio(e, acao) };
+  }
+}
+
+// Uma etapa da rodada: ok com o valor, ou erro com o texto. Uma etapa que falha não impede as seguintes.
+export type Etapa<T> = { ok: true; valor: T } | { ok: false; erro: string };
+
+export async function rodarEtapa<T>(etapa: () => Promise<T>): Promise<Etapa<T>> {
+  try {
+    return { ok: true, valor: await etapa() };
+  } catch (e) {
+    return { ok: false, erro: mensagemDeErro(e) };
+  }
+}
+
+export const valorDaEtapa = <T>(e: Etapa<T>) => (e.ok ? e.valor : { erro: e.erro });
+
+// Lista legível do que falhou na rodada: etapas que lançaram erro e ações que não foram concluídas
+export function falhasDaRodada(rodada: Record<string, Etapa<unknown>>): string[] {
+  const lista: string[] = [];
+  for (const [nome, e] of Object.entries(rodada)) {
+    if (!e.ok) {
+      lista.push(`${nome}: ${e.erro}`);
+      continue;
+    }
+    const v = e.valor as { falhas?: number; motivos?: string[] } | null;
+    if (v?.falhas) lista.push(`${nome}: ${v.falhas} ação(ões) não concluída(s)${v.motivos?.[0] ? ` - ${v.motivos[0]}` : ""}`);
+  }
+  return lista;
+}
 
 // Respostas que a equipe aprovou no painel (conteudos.status = aprovado) vão ao Google
 // ids: publica só estes itens (o botão "Publicar agora"). explicito: a equipe pediu este envio item a item,
@@ -74,9 +133,10 @@ export async function publicarRespostas(sb: SupabaseClient, executar: Executor, 
       continue;
     }
 
-    const r = await executar(SLUG_RESPONDER, { connectedAccountId: conexao.composio_conexao_id, arguments: argsResponder(nome, c.texto) });
+    const r = await executarSeguro(executar, SLUG_RESPONDER, { connectedAccountId: conexao.composio_conexao_id, arguments: argsResponder(nome, c.texto) }, "publicação no Google");
     if (!r.successful) {
       resumo.falhas += 1;
+      resumo.motivos.push(mensagemDeErro(r.error));
       await registrar(sb, { cliente_id: c.cliente_id, tipo: "resposta", resumo: `${rotulo} não publicada: ${mensagemDeErro(r.error)}`, ok: false, agora });
       continue;
     }
@@ -122,9 +182,10 @@ export async function publicarFotos(sb: SupabaseClient, executar: Executor, agor
       continue;
     }
     enviadas += 1;
-    const r = await executar(SLUG_NOVA_FOTO, { connectedAccountId: conexao.composio_conexao_id, arguments: argsNovaFoto(local, f.url, f.categoria) });
+    const r = await executarSeguro(executar, SLUG_NOVA_FOTO, { connectedAccountId: conexao.composio_conexao_id, arguments: argsNovaFoto(local, f.url, f.categoria) }, "publicação no Google");
     if (!r.successful) {
       resumo.falhas += 1;
+      resumo.motivos.push(mensagemDeErro(r.error));
       await registrar(sb, { cliente_id: f.cliente_id, tipo: "foto", resumo: `Foto não enviada: ${mensagemDeErro(r.error)}`, ok: false, agora });
       continue;
     }

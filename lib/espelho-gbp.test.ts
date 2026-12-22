@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   motivoDaFalha,
+  podeGuardarEspelho,
   atributosDoGoogle,
   avaliacoesDoGoogle,
   categoriasDoGoogle,
@@ -279,4 +280,10 @@ test("motivoDaFalha explica a chave recusada e a chave ausente, e deixa os outro
   assert.match(motivoDaFalha(recusada), /recusou a COMPOSIO_API_KEY/);
   assert.match(motivoDaFalha("COMPOSIO_API_KEY não configurada"), /não está configurada/);
   assert.equal(motivoDaFalha("Composio recusou a leitura do local: quota"), "Composio recusou a leitura do local: quota");
+});
+
+test("só leitura completa vai ao cache: com parte faltando, a próxima carga tenta o Google de novo", () => {
+  assert.equal(podeGuardarEspelho([]), true);
+  assert.equal(podeGuardarEspelho(["fotos"]), false);
+  assert.equal(podeGuardarEspelho(["atributos e links", "avaliações"]), false);
 });
