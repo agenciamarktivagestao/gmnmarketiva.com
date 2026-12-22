@@ -10,6 +10,7 @@ import { pontosDoGrafico } from "@/lib/grafico-aparicoes";
 import { GbpCartao } from "./GbpCartao";
 import type { Otimizacao } from "@/lib/cartao-conta";
 import type { DadosPerfil, SituacaoDoEspelho } from "@/lib/perfil";
+import { plural as pluralComFormato } from "@/lib/plural";
 import type { Cliente, Evento, Pendencia } from "@/lib/tipos";
 
 export type Panorama = {
@@ -40,7 +41,7 @@ export type Panorama = {
 
 const numero = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 const nota = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const plural = (n: number, um: string, varios: string) => `${numeroBR(n)} ${n === 1 ? um : varios}`;
+const plural = (n: number, um: string, varios: string) => pluralComFormato(n, um, varios, numeroBR);
 
 // Indicadores da tabela de 7 dias: o nome e o campo de Totais
 const INDICADORES: { nome: string; campo: keyof Totais }[] = [

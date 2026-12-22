@@ -4,9 +4,10 @@ import { TIPO_EVENTO, dataCurta, hora } from "@/lib/rotulos";
 import { contarPorGrupo, periodoEmTexto } from "@/lib/semana";
 import type { Semana } from "@/lib/semana";
 import type { Cliente, Diagnostico } from "@/lib/tipos";
+import { plural as pluralComFormato } from "@/lib/plural";
 
 const numero = (n: number) => n.toLocaleString("pt-BR");
-const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;
+const plural = (n: number, um: string, varios: string) => pluralComFormato(n, um, varios, numero);
 // Como cada tipo de ação aparece para o cliente, no singular e no plural (cada linha do histórico é uma ação, não um item)
 const TIPO_PARA_CLIENTE: Record<string, [string, string]> = {
   fotos: ["envio de fotos", "envios de fotos"],

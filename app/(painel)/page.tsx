@@ -40,8 +40,9 @@ import { reputacaoMaisRecente, somarDiasNaData, type DiaDesempenho, type DiaDoCl
 import { montarRetrato } from "@/lib/retrato-cliente";
 import { situacaoDoEspelho, type PerfilLido } from "@/lib/perfil";
 import { contarPorSituacao, filtrarPorSituacao, filtroDaUrl, type FiltroDaSituacao } from "@/lib/painel-contas";
+import { plural } from "@/lib/plural";
+import { diasDesde, leituraAntiga } from "@/lib/leitura";
 
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export default async function Painel({ searchParams }: { searchParams: Promise<{ ordem?: string; faixa?: string }> }) {
   const busca = await searchParams;
@@ -245,7 +246,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
               Decidir uma por vez
             </Link>
             <Link className="link-secao" href="/pendencias?quem=voce">
-              Ver a lista das {esperam.length}
+              {esperam.length === 1 ? "Ver a decisão" : `Ver as ${esperam.length} decisões`}
             </Link>
           </p>
         )}
@@ -308,6 +309,14 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           {porNome ? "Em ordem alfabética." : "As contas que mais pedem atenção ficam primeiro."}
           {leitura && ` Leitura de ${dataCurta(`${leitura}T12:00:00Z`)}, com dados dos últimos 30 dias.`}
         </p>
+        {leitura && leituraAntiga(leitura, new Date()) && (
+          <p className="aviso-novidades">
+            <span>
+              A última leitura é de {dataCurta(`${leitura}T12:00:00Z`)}, há {plural(diasDesde(leitura, new Date()), "dia", "dias")}. A rotina da madrugada pode estar parada: confira a tela Sistema.
+            </span>
+            <Link href="/rotina">Abrir Sistema</Link>
+          </p>
+        )}
 
         {geraisEsperam.length > 0 && (
           <p className="aviso-novidades">

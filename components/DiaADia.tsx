@@ -4,8 +4,8 @@ import type { Semana } from "@/lib/semana";
 import { TIPO_EVENTO, hora } from "@/lib/rotulos";
 import type { Cliente, Evento } from "@/lib/tipos";
 import { SeloConferencia } from "./SeloConferencia";
+import { plural } from "@/lib/plural";
 
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const primeiraMaiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function Linha({ e }: { e: Evento }) {

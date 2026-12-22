@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { plural } from "@/lib/plural";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { comentar, comentarVarias, decidir, decidirVarias } from "@/app/actions";
 import { PRIORIDADE, QUEM, dataCurta, hora } from "@/lib/rotulos";
@@ -385,7 +386,7 @@ export function Triagem({
       <article ref={cartaoRef} tabIndex={-1} className={`triagem-card pend-${prioridade}`} aria-labelledby="triagem-titulo" aria-busy={salvando}>
         <header className="triagem-topo">
           <p className="pend-cliente">
-            {grupo ? <span className="grupo-n-perfis">{itens.length} perfis</span> : unicoCliente ? <Link href={`/clientes/${unicoCliente.slug}`}>{unicoCliente.nome}</Link> : "Todos os perfis"}
+            {grupo ? <span className="grupo-n-perfis">{plural(itens.length, "perfil", "perfis")}</span> : unicoCliente ? <Link href={`/clientes/${unicoCliente.slug}`}>{unicoCliente.nome}</Link> : "Todos os perfis"}
           </p>
           <h2 id="triagem-titulo">{itens[0].titulo}</h2>
           <p className="triagem-meta">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { plural as pluralComFormato } from "@/lib/plural";
 import { BarrasRanking } from "@/components/BarrasRanking";
 import { BarrasVariacao } from "@/components/BarrasVariacao";
 import { CartaoDoPainel } from "@/components/CartaoDoPainel";
@@ -51,7 +52,7 @@ const DIAS_DO_TRACO = 28;
 const DIAS_DO_RANKING_BUSCADOS = 150; // medições a cada 15 dias: só a última e a anterior entram na conta, o resto dá folga
 const HISTORICO_BUSCADO_EM_DIAS = 70; // dá para comparar até 28 dias contra 28 dias e ainda sobra margem
 const nota = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const plural = (n: number, um: string, varios: string) => `${numeroBR(n)} ${n === 1 ? um : varios}`;
+const plural = (n: number, um: string, varios: string) => pluralComFormato(n, um, varios, numeroBR);
 
 type Ordem = "volume" | "queda" | "nome";
 const ORDENS: { chave: Ordem; nome: string }[] = [
@@ -251,7 +252,7 @@ export default async function Desempenho({ searchParams }: { searchParams: Promi
             <h2 id="t-resumo" className="sr-only">
               Resumo de todos os perfis
             </h2>
-            <ResumoDesempenho itens={resumo} contra={contra} rotulo={`Resumo dos últimos ${n} dias, somando ${comparaveis.length} perfis`} />
+            <ResumoDesempenho itens={resumo} contra={contra} rotulo={`Resumo dos últimos ${n} dias, somando ${plural(comparaveis.length, "perfil", "perfis")}`} />
             <p className="dica-secao">
               De {diaCurto(janelaAtual.atual.de)} a {diaCurto(janelaAtual.atual.ate)}, comparado com {diaCurto(janelaAtual.anterior.de)} a {diaCurto(janelaAtual.anterior.ate)}. Soma de{" "}
               {plural(comparaveis.length, "perfil", "perfis")} com números nos dois períodos. A estimativa para os próximos 30 dias supõe que o ritmo dos últimos 14 dias continue: é uma

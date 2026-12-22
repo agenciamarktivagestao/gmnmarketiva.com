@@ -6,6 +6,7 @@ import { decidirVarias } from "@/app/actions";
 import { AcoesPendencia } from "./AcoesPendencia";
 import { PRIORIDADE, QUEM, STATUS } from "@/lib/rotulos";
 import type { Pendencia, Prioridade, Status } from "@/lib/tipos";
+import { plural } from "@/lib/plural";
 
 type ClienteResumo = { slug: string; nome: string };
 
@@ -82,11 +83,11 @@ export function GrupoPendencias({
     <li className={`pend pend-grupo pend-${prioridade} pend-${status}`}>
       <div className="pend-corpo">
         <p className="pend-cliente">
-          <span className="grupo-n-perfis">{itens.length} perfis</span>
+          <span className="grupo-n-perfis">{plural(itens.length, "perfil", "perfis")}</span>
         </p>
         <h3>
           {titulo}
-          <span className="sr-only">. Prioridade {PRIORIDADE[prioridade].toLowerCase()}. {itens.length} perfis.</span>
+          <span className="sr-only">. Prioridade {PRIORIDADE[prioridade].toLowerCase()}. {plural(itens.length, "perfil", "perfis")}.</span>
         </h3>
         <p className="pend-detalhe grupo-nomes">{resumoNomes}</p>
         {(quem !== "voce" || status !== "aberta") && (
@@ -97,7 +98,7 @@ export function GrupoPendencias({
         )}
         <div>
           <button type="button" className="btn btn-discreto grupo-abrir" aria-expanded={aberto} aria-controls={idLista} onClick={() => setAberto(!aberto)}>
-            {aberto ? "Esconder os perfis" : `${status === "aberta" && (kind === "choose" || kind === "input" || kind === "upload") ? "Responder" : "Ver"} os ${itens.length} perfis`}
+            {aberto ? "Esconder os perfis" : `${status === "aberta" && (kind === "choose" || kind === "input" || kind === "upload") ? "Responder" : "Ver"} ${itens.length === 1 ? "o perfil" : `os ${itens.length} perfis`}`}
           </button>
         </div>
       </div>

@@ -5,8 +5,8 @@ import type { Atencao as DadosDeAtencao } from "@/lib/alertas";
 import { diaChave, quandoFoi } from "@/lib/semana";
 import type { Dia } from "@/lib/semana";
 import type { Cliente } from "@/lib/tipos";
+import { plural } from "@/lib/plural";
 
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 const notaPorExtenso = (n: number) => (n === 1 ? "1 estrela" : `${n} estrelas`);
 
