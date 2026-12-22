@@ -1165,6 +1165,21 @@ label {
   color: #fff;
   font-size: 0.75rem;
 }
+.foto-rotulo-topo {
+  top: 0.4rem;
+  bottom: auto;
+}
+.perfil-fotos .foto-vazia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem;
+  border-radius: var(--raio);
+  background: var(--linha);
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+  text-align: center;
+}
 .perfil-avaliacoes {
   display: grid;
 }

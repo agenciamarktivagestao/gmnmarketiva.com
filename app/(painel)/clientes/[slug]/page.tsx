@@ -25,6 +25,7 @@ import {
   usuarioAtual,
 } from "@/lib/dados";
 import { otimizacaoDoPerfil } from "@/lib/cartao-conta";
+import { situacaoDoEspelho } from "@/lib/perfil";
 import { diaChave, inicioDaBusca, paraOCliente } from "@/lib/semana";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -115,6 +116,7 @@ export default async function PaginaCliente({ params }: { params: Promise<{ slug
     conta,
     previa: { capa: midiaDaCategoria(midias, cliente.id, "COVER"), foto: midiaDaCategoria(midias, cliente.id, "PROFILE") },
     perfil: perfil?.dados ?? null,
+    espelho: situacaoDoEspelho(perfil),
     otimizacao,
   };
 

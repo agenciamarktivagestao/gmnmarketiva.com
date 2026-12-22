@@ -1,7 +1,7 @@
 import { Estrelas } from "./PreviaGoogle";
 import { categoriasDoCartao, selosDoPerfil, type Otimizacao, type SeloDoCartao } from "@/lib/cartao-conta";
 import { numeroBR } from "@/lib/desempenho";
-import { capaReal, linkRota, linkTelefone, notaBR, resumoHorario, type DadosPerfil } from "@/lib/perfil";
+import { SEM_ESPELHO, capaReal, linkRota, linkTelefone, notaBR, resumoHorario, type DadosPerfil, type SituacaoDoEspelho } from "@/lib/perfil";
 import { FAIXAS, type Faixa } from "@/lib/saude";
 import { iniciais } from "@/lib/identidade";
 import type { Cliente } from "@/lib/tipos";
@@ -33,7 +33,7 @@ export function PinoDeSaude({ pontos, faixa }: { pontos: number | null; faixa: F
 export function GbpCartao({
   cliente,
   dados,
-  aoVivo = false,
+  espelho = SEM_ESPELHO,
   capaReserva = null,
   fotoReserva = null,
   nota = null,
@@ -42,7 +42,7 @@ export function GbpCartao({
 }: {
   cliente: Cliente;
   dados: DadosPerfil | null;
-  aoVivo?: boolean; // o Google respondeu nesta leitura (senão, "sem capa" seria um palpite)
+  espelho?: SituacaoDoEspelho; // o que a leitura desta rodada alcançou: "sem" só quando a parte foi lida
   capaReserva?: string | null; // capa cadastrada no Painel, usada quando o perfil lido não tem capa
   fotoReserva?: string | null; // foto do perfil cadastrada no Painel, para o logo
   nota?: { nota: number; total: number | null } | null;
@@ -68,7 +68,7 @@ export function GbpCartao({
           // eslint-disable-next-line @next/next/no-img-element
           <img className="gcartao-capa" src={capa} alt="" referrerPolicy="no-referrer" />
         ) : (
-          <div className="gcartao-capa gcartao-sem-capa">{dados ? (aoVivo ? "Sem capa no Google" : "Capa não lida agora") : "Sem capa cadastrada"}</div>
+          <div className="gcartao-capa gcartao-sem-capa">{dados ? (espelho.capaAoVivo ? "Sem capa no Google" : "Capa não lida agora") : "Sem capa cadastrada"}</div>
         )}
         {status && (
           <div className="gperfil-status">
@@ -86,7 +86,7 @@ export function GbpCartao({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" />
           ) : dados ? (
-            <span className="gcartao-logo-vazio">{aoVivo ? "Sem logo" : "Logo não lida"}</span>
+            <span className="gcartao-logo-vazio">{espelho.capaAoVivo ? "Sem logo" : "Logo não lida"}</span>
           ) : (
             iniciais(titulo)
           )}
@@ -99,7 +99,7 @@ export function GbpCartao({
           </p>
         ) : (
           <p className="gcartao-nota">
-            <span className="gcartao-total">Sem avaliações</span>
+            <span className="gcartao-total">{espelho.avaliacoesAoVivo ? "Sem avaliações" : "Avaliações não lidas agora"}</span>
           </p>
         )}
         <p className="gcartao-linha">{[categoria, cliente.cidade].filter(Boolean).join(" · ")}</p>
@@ -139,7 +139,9 @@ export function GbpCartao({
             </a>
           )}
         </div>
-        {dados ? (
+        {espelho.falhou ? (
+          <p className="gcartao-falta">Não conseguimos ler o perfil no Google agora. O motivo está no aviso da página.</p>
+        ) : dados ? (
           <dl className="gcartao-info">
             {dados.endereco && (
               <div>
@@ -170,7 +172,7 @@ export function GbpCartao({
           <p className="gcartao-falta">Ainda não lemos o perfil deste cliente no Google.</p>
         )}
       </div>
-      {dados && <p className="gcartao-rodape">Como aparece no Google, com a última leitura da conta.</p>}
+      {dados && !espelho.falhou && <p className="gcartao-rodape">Como aparece no Google, com a última leitura da conta.</p>}
       {status && <span className="sr-only">Situação: {status.rotulo}</span>}
     </div>
   );

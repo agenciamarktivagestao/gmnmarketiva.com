@@ -63,6 +63,33 @@ export type PerfilLido = {
 // Só "ao vivo" quando o Google respondeu nesta leitura. Com a leitura guardada, capa e logo ausentes não querem dizer "sem no Google".
 export const lidoAoVivo = (fonte: PerfilLido["fonte"] | null | undefined): boolean => fonte === "google" || fonte === "google-parcial";
 
+// Partes que o espelho grava em "falhas" (lib/espelho-gbp-cache.ts) quando o Google não respondeu. "fotos" vale também para a logo: as duas vêm da mesma leitura de mídias.
+export const FALHA_FOTOS = "fotos";
+export const FALHA_ATRIBUTOS = "atributos e links";
+export const FALHA_AVALIACOES = "avaliações";
+
+// Uma parte foi lida ao vivo quando o Google respondeu nesta leitura e a parte não está entre as falhas.
+export const parteLidaAoVivo = (fonte: PerfilLido["fonte"] | null | undefined, falhas: string[] | null | undefined, parte: string): boolean =>
+  lidoAoVivo(fonte) && !(falhas ?? []).includes(parte);
+// "Sem capa no Google" e "Sem logo" só são verdade quando a leitura de mídias deu certo nesta rodada.
+export const capaLidaAoVivo = (fonte: PerfilLido["fonte"] | null | undefined, falhas: string[] | null | undefined): boolean =>
+  parteLidaAoVivo(fonte, falhas, FALHA_FOTOS);
+export const avaliacoesLidasAoVivo = (fonte: PerfilLido["fonte"] | null | undefined, falhas: string[] | null | undefined): boolean =>
+  parteLidaAoVivo(fonte, falhas, FALHA_AVALIACOES);
+export const atributosLidosAoVivo = (fonte: PerfilLido["fonte"] | null | undefined, falhas: string[] | null | undefined): boolean =>
+  parteLidaAoVivo(fonte, falhas, FALHA_ATRIBUTOS);
+
+// O que a leitura desta rodada alcançou, parte a parte. Cada "sem" do painel depende de a parte ter sido lida.
+// capaAoVivo vale para capa, logo e fotos (mesma leitura de mídias). falhou: o Google não respondeu e não há leitura guardada.
+export type SituacaoDoEspelho = { capaAoVivo: boolean; avaliacoesAoVivo: boolean; atributosAoVivo: boolean; falhou: boolean };
+export const SEM_ESPELHO: SituacaoDoEspelho = { capaAoVivo: false, avaliacoesAoVivo: false, atributosAoVivo: false, falhou: false };
+export const situacaoDoEspelho = (perfil: Pick<PerfilLido, "fonte" | "falhas"> | null | undefined): SituacaoDoEspelho => ({
+  capaAoVivo: capaLidaAoVivo(perfil?.fonte, perfil?.falhas),
+  avaliacoesAoVivo: avaliacoesLidasAoVivo(perfil?.fonte, perfil?.falhas),
+  atributosAoVivo: atributosLidosAoVivo(perfil?.fonte, perfil?.falhas),
+  falhou: perfil?.fonte === "falhou",
+});
+
 // ---------------------------------------------------------------------------
 // Leitura segura: a rotina pode gravar só uma parte dos campos
 // ---------------------------------------------------------------------------

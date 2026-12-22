@@ -8,14 +8,16 @@ import { SeloConferencia } from "./SeloConferencia";
 import { camposDaPendencia, nomeDoCampo } from "@/lib/campos";
 import {
   NOME_LINK,
+  capaReal,
   dataBR,
-  lidoAoVivo,
   linkRota,
   notaBR,
   resumoHorario,
+  situacaoDoEspelho,
   type AvaliacaoPerfil,
   type DadosPerfil,
   type PerfilLido,
+  type SituacaoDoEspelho,
 } from "@/lib/perfil";
 import { CAMPOS, NIVEL, TIPO_EVENTO, dataCurta, estaAberta, hora } from "@/lib/rotulos";
 import { SECOES, secaoDe, secaoDoCampo, situacaoDaSecao, type ChaveSecao } from "@/lib/secoes";
@@ -36,6 +38,7 @@ type Props = {
 
 export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, eventos, podeEditar }: Props) {
   const dados = perfil?.dados ?? null;
+  const espelho = situacaoDoEspelho(perfil);
   const porSecao = new Map<ChaveSecao, Pendencia[]>();
   pendencias.forEach((p) => {
     const chave = secaoDe(p, camposDaPendencia(p));
@@ -59,7 +62,7 @@ export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, evento
   return (
     <div className="perfil-grade">
       <aside className="perfil-lateral" aria-label="Como o perfil aparece no Google">
-        <GbpCartao cliente={cliente} dados={dados} aoVivo={lidoAoVivo(perfil?.fonte)} />
+        <GbpCartao cliente={cliente} dados={dados} espelho={espelho} />
         {camposLidos > 0 && (
           <section aria-labelledby="t-faltas" className="perfil-faltas-caixa">
             <h2 className="perfil-sub" id="t-faltas">
@@ -126,7 +129,11 @@ export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, evento
         <p className="perfil-lido">
           {perfil ? (
             <>
-              {perfil.demonstracao ? "Dados de exemplo" : `Perfil lido em ${dataCurta(perfil.lido_em)} às ${hora(perfil.lido_em)}`}
+              {perfil.demonstracao
+                ? "Dados de exemplo"
+                : perfil.fonte === "falhou"
+                  ? "Não foi possível ler o perfil no Google agora."
+                  : `Perfil lido em ${dataCurta(perfil.lido_em)} às ${hora(perfil.lido_em)}`}
               {dados && linkRota(dados) && !perfil.demonstracao && (
                 <>
                   {" · "}
@@ -174,7 +181,7 @@ export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, evento
                 {s.nivel && <span className="sr-only">{NIVEL[s.nivel]}</span>}
               </summary>
               <div className="secao-conteudo">
-                {s.chave !== "outras" && <CorpoDaParte chave={s.chave} dados={dados} slug={cliente.slug} />}
+                {s.chave !== "outras" && <CorpoDaParte chave={s.chave} dados={dados} slug={cliente.slug} espelho={espelho} />}
                 {s.pend.length > 0 && (
                   <ul className="lista-pend secao-pend">
                     {s.pend.map((p) => (
@@ -223,31 +230,63 @@ export function PerfilCliente({ cliente, perfil, diagnostico, pendencias, evento
 // ---------------------------------------------------------------------------
 // O que cada parte mostra hoje no perfil
 // ---------------------------------------------------------------------------
-function CorpoDaParte({ chave, dados, slug }: { chave: ChaveSecao; dados: DadosPerfil | null; slug: string }) {
+// Data da foto no jeito que o Google mostra (14/11/2026). Sem data válida, não aparece nada.
+function DataDaFoto({ iso }: { iso: string }) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return null;
+  return <span className="foto-rotulo foto-rotulo-topo">{dataBR(iso)}</span>;
+}
+
+function CorpoDaParte({ chave, dados, slug, espelho }: { chave: ChaveSecao; dados: DadosPerfil | null; slug: string; espelho: SituacaoDoEspelho }) {
   if (!dados) return null;
+  // Falha total: o perfil veio vazio, então nenhuma parte pode dizer "sem descrição" ou "sem horário"
+  if (espelho.falhou) return <p className="perfil-vazio">Não lido agora: o Google não respondeu. O motivo está no aviso da página.</p>;
   switch (chave) {
-    case "fotos":
+    case "fotos": {
+      // Como a tela de fotos do Google: capa, logo e depois a grade, com a data de cada foto
+      const capa = capaReal(dados.fotos);
+      const outras = dados.fotos.filter((f) => f.categoria !== "capa");
       return (
         <>
-          {dados.fotos.length === 0 ? (
-            <p className="perfil-vazio">Nenhuma foto nos últimos {dados.fotos_janela_dias} dias.</p>
-          ) : (
-            <ul className="perfil-fotos">
-              {dados.fotos.map((f) => (
-                <li key={f.url} className={f.categoria === "capa" ? "foto-capa" : undefined}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={f.url} alt={f.categoria === "capa" ? "Capa do perfil" : "Foto do perfil"} loading="lazy" referrerPolicy="no-referrer" />
-                  {f.categoria === "capa" && <span className="foto-rotulo">Capa</span>}
-                  {f.categoria === "fachada" && <span className="foto-rotulo">Fachada</span>}
-                </li>
-              ))}
-            </ul>
+          <ul className="perfil-fotos">
+            {capa ? (
+              <li className="foto-capa">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={capa.url} alt="Capa do perfil" loading="lazy" referrerPolicy="no-referrer" />
+                <span className="foto-rotulo">Capa</span>
+                <DataDaFoto iso={capa.criada_em} />
+              </li>
+            ) : (
+              <li className="foto-vazia">{espelho.capaAoVivo ? "Sem capa no Google" : "Capa não lida agora"}</li>
+            )}
+            {dados.logo ? (
+              <li className="foto-logo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={dados.logo} alt="Logo do perfil" loading="lazy" referrerPolicy="no-referrer" />
+                <span className="foto-rotulo">Logo</span>
+              </li>
+            ) : (
+              <li className="foto-vazia">{espelho.capaAoVivo ? "Sem logo" : "Logo não lida"}</li>
+            )}
+            {outras.map((f) => (
+              <li key={f.url}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.url} alt={f.categoria === "fachada" ? "Fachada" : "Foto do perfil"} loading="lazy" referrerPolicy="no-referrer" />
+                {f.categoria === "fachada" && <span className="foto-rotulo">Fachada</span>}
+                <DataDaFoto iso={f.criada_em} />
+              </li>
+            ))}
+          </ul>
+          {outras.length === 0 && (
+            <p className="perfil-vazio">
+              {espelho.capaAoVivo ? `Nenhuma outra foto nos últimos ${dados.fotos_janela_dias} dias.` : "Fotos não lidas agora."}
+            </p>
           )}
           <p className="perfil-nota">
             Aparecem as fotos dos últimos {dados.fotos_janela_dias} dias. <Link href={`/clientes/${slug}/imagens`}>Enviar imagens</Link>
           </p>
         </>
       );
+    }
     case "nome":
       return (
         <dl className="perfil-dl">
@@ -259,6 +298,19 @@ function CorpoDaParte({ chave, dados, slug }: { chave: ChaveSecao; dados: DadosP
           <dd>{dados.categorias_extras.length ? <Chips itens={dados.categorias_extras} /> : "Nenhuma"}</dd>
           <dt>Endereço</dt>
           <dd>{dados.endereco || "—"}</dd>
+          <dt>Telefone</dt>
+          <dd>{dados.telefone ?? "—"}</dd>
+          <dt>Site</dt>
+          <dd>
+            {dados.site && /^https?:\/\//.test(dados.site) ? (
+              <a href={dados.site} target="_blank" rel="noreferrer">
+                {dados.site}
+                <span className="sr-only"> (abre em nova aba)</span>
+              </a>
+            ) : (
+              "—"
+            )}
+          </dd>
         </dl>
       );
     case "descricao":
@@ -307,7 +359,11 @@ function CorpoDaParte({ chave, dados, slug }: { chave: ChaveSecao; dados: DadosP
       const links = Object.entries(dados.links);
       return (
         <>
-          {dados.atributos.length === 0 ? <p className="perfil-vazio">Nenhum atributo marcado como “sim”.</p> : <Chips itens={dados.atributos} />}
+          {dados.atributos.length === 0 ? (
+            <p className="perfil-vazio">{espelho.atributosAoVivo ? "Nenhum atributo marcado como “sim”." : "Atributos não lidos agora."}</p>
+          ) : (
+            <Chips itens={dados.atributos} />
+          )}
           {links.length > 0 && (
             <p className="perfil-nota">
               Links no perfil:{" "}
@@ -333,12 +389,16 @@ function CorpoDaParte({ chave, dados, slug }: { chave: ChaveSecao; dados: DadosP
               <>
                 <strong>{notaBR(dados.nota)}</strong> de 5 · {plural(dados.total_avaliacoes, "avaliação", "avaliações")} no total
               </>
-            ) : (
+            ) : espelho.avaliacoesAoVivo ? (
               "Ainda sem avaliações."
+            ) : (
+              "Avaliações não lidas agora."
             )}
           </p>
           {dados.avaliacoes.length === 0 ? (
-            <p className="perfil-vazio">Nenhuma avaliação nova nos últimos {dados.avaliacoes_janela_dias} dias.</p>
+            <p className="perfil-vazio">
+              {espelho.avaliacoesAoVivo ? `Nenhuma avaliação nova nos últimos ${dados.avaliacoes_janela_dias} dias.` : "Avaliações não lidas agora."}
+            </p>
           ) : (
             <ul className="perfil-avaliacoes">
               {dados.avaliacoes.map((a) => (

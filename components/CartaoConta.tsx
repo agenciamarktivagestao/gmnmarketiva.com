@@ -3,7 +3,7 @@ import { COR_DA_FAIXA, ROTULO_DO_SELO } from "./GbpCartao";
 import { Estrelas } from "./PreviaGoogle";
 import { categoriasDoCartao, principalDiferente, selosDoPerfil, type Otimizacao } from "@/lib/cartao-conta";
 import { numeroBR } from "@/lib/desempenho";
-import { capaReal, notaBR, type DadosPerfil } from "@/lib/perfil";
+import { SEM_ESPELHO, capaReal, notaBR, type DadosPerfil, type SituacaoDoEspelho } from "@/lib/perfil";
 import { textoDasDecisoes } from "@/lib/painel-contas";
 import { iniciais } from "@/lib/identidade";
 import { FAIXAS, type Faixa } from "@/lib/saude";
@@ -13,7 +13,7 @@ import type { Cliente } from "@/lib/tipos";
 export function CartaoConta({
   cliente,
   dados,
-  aoVivo = false,
+  espelho = SEM_ESPELHO,
   capaReserva = null,
   fotoReserva = null,
   nota = null,
@@ -24,7 +24,7 @@ export function CartaoConta({
 }: {
   cliente: Cliente;
   dados: DadosPerfil | null;
-  aoVivo?: boolean; // o Google respondeu nesta leitura: só então "sem capa" quer dizer que não há capa lá
+  espelho?: SituacaoDoEspelho; // só "sem capa" e "sem logo" quando a leitura de mídias deu certo ao vivo
   capaReserva?: string | null;
   fotoReserva?: string | null;
   nota?: { nota: number; total: number | null } | null;
@@ -49,7 +49,7 @@ export function CartaoConta({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={capa} alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : dados ? (
-          <span className="conta-capa-vazia conta-capa-texto">{aoVivo ? "Sem capa no Google" : "Capa não lida agora"}</span>
+          <span className="conta-capa-vazia conta-capa-texto">{espelho.capaAoVivo ? "Sem capa no Google" : "Capa não lida agora"}</span>
         ) : (
           <span className="conta-capa-vazia" aria-hidden="true" />
         )}
@@ -64,7 +64,7 @@ export function CartaoConta({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" loading="lazy" />
           ) : dados ? (
-            <span className="conta-logo-vazio">{aoVivo ? "Sem logo" : "Logo não lida"}</span>
+            <span className="conta-logo-vazio">{espelho.capaAoVivo ? "Sem logo" : "Logo não lida"}</span>
           ) : (
             iniciais(titulo)
           )}
@@ -104,7 +104,9 @@ export function CartaoConta({
         {otimizacao ? (
           <span className={otimizacao.otimizado ? "conta-otimo" : "conta-falta"}>{otimizacao.texto}</span>
         ) : (
-          <span className="conta-falta">Sem leitura do perfil</span>
+          <span className="conta-falta">
+            {!dados ? "Perfil ainda não lido" : espelho.falhou ? "Não deu para ler o Google agora" : "Sem diagnóstico do perfil ainda"}
+          </span>
         )}
         <span className={decisoes > 0 ? "conta-pede" : "conta-em-dia"}>{textoDasDecisoes(decisoes, altas)}</span>
       </span>

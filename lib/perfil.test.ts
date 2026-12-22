@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { capaDe, capaReal, dataBR, formatarHora, limparComentario, linkRota, linkTelefone, normalizarPerfil, notaBR, resumoHorario } from "./perfil.ts";
+import {
+  avaliacoesLidasAoVivo,
+  capaDe,
+  capaLidaAoVivo,
+  capaReal,
+  dataBR,
+  formatarHora,
+  limparComentario,
+  linkRota,
+  linkTelefone,
+  normalizarPerfil,
+  notaBR,
+  resumoHorario,
+  situacaoDoEspelho,
+} from "./perfil.ts";
 import type { Periodo } from "./perfil.ts";
 
 const semana = (abre: string, fecha: string, dias: Periodo["dia"][]): Periodo[] => dias.map((dia) => ({ dia, abre, fecha }));
@@ -93,4 +107,38 @@ test("capaReal só devolve a capa, sem cair para outra foto", () => {
   assert.equal(capaReal([f("fachada", "a"), f("foto", "b")]), null);
   assert.equal(capaReal([]), null);
   assert.equal(capaDe([f("fachada", "a")])?.url, "a");
+});
+
+test("sem capa só é afirmada quando a leitura de mídias deu certo ao vivo", () => {
+  assert.equal(capaLidaAoVivo("google", []), true);
+  assert.equal(capaLidaAoVivo("google-parcial", ["avaliações"]), true);
+  // A parte de fotos falhou: a capa e a logo vêm da leitura guardada, então não dá para dizer "sem capa no Google"
+  assert.equal(capaLidaAoVivo("google-parcial", ["fotos"]), false);
+  assert.equal(capaLidaAoVivo("google-parcial", ["atributos e links", "fotos"]), false);
+  assert.equal(capaLidaAoVivo("guardado", undefined), false);
+  assert.equal(capaLidaAoVivo("falhou", undefined), false);
+  assert.equal(capaLidaAoVivo(undefined, undefined), false);
+});
+
+test("avaliações seguem a própria parte: falha de fotos não derruba a nota", () => {
+  assert.equal(avaliacoesLidasAoVivo("google-parcial", ["fotos"]), true);
+  assert.equal(avaliacoesLidasAoVivo("google-parcial", ["avaliações"]), false);
+  assert.equal(avaliacoesLidasAoVivo("guardado", undefined), false);
+});
+
+test("situação do espelho: falha total não afirma nada e leitura guardada não é ao vivo", () => {
+  assert.deepEqual(situacaoDoEspelho({ fonte: "falhou", falhas: undefined }), {
+    capaAoVivo: false,
+    avaliacoesAoVivo: false,
+    atributosAoVivo: false,
+    falhou: true,
+  });
+  assert.deepEqual(situacaoDoEspelho({ fonte: "guardado" }), { capaAoVivo: false, avaliacoesAoVivo: false, atributosAoVivo: false, falhou: false });
+  assert.deepEqual(situacaoDoEspelho(null), { capaAoVivo: false, avaliacoesAoVivo: false, atributosAoVivo: false, falhou: false });
+  assert.deepEqual(situacaoDoEspelho({ fonte: "google-parcial", falhas: ["atributos e links"] }), {
+    capaAoVivo: true,
+    avaliacoesAoVivo: true,
+    atributosAoVivo: false,
+    falhou: false,
+  });
 });

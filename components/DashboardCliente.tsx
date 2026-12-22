@@ -9,7 +9,7 @@ import { FAIXAS } from "@/lib/saude";
 import { pontosDoGrafico } from "@/lib/grafico-aparicoes";
 import { GbpCartao } from "./GbpCartao";
 import type { Otimizacao } from "@/lib/cartao-conta";
-import type { DadosPerfil } from "@/lib/perfil";
+import type { DadosPerfil, SituacaoDoEspelho } from "@/lib/perfil";
 import type { Cliente, Evento, Pendencia } from "@/lib/tipos";
 
 export type Panorama = {
@@ -26,6 +26,8 @@ export type Panorama = {
   previa: { capa: string | null; foto: string | null };
   // Perfil lido do Google (null enquanto a rotina não leu) e a situação da otimização dos campos
   perfil: DadosPerfil | null;
+  // O que a leitura desta rodada alcançou: o cartão só diz "sem capa" ou "sem avaliações" quando a parte foi lida
+  espelho: SituacaoDoEspelho;
   otimizacao: Otimizacao | null;
   podeEditar: boolean;
   concorrencia: {
@@ -77,6 +79,7 @@ export function DashboardCliente(p: Panorama) {
         <GbpCartao
           cliente={p.cliente}
           dados={p.perfil}
+          espelho={p.espelho}
           capaReserva={p.previa.capa}
           fotoReserva={p.previa.foto}
           nota={p.nota}
