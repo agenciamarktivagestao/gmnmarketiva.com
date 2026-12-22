@@ -16,10 +16,15 @@ import {
 
 // Dono da conexão no Composio. Com connectedAccountId, a chamada exige o usuário dono: 'default' não serve
 // para a conexão do painel. O SDK esconde esse campo na resposta, então lemos da API crua (user_id).
+// A busca é direta pelo id: a listagem traz uma página e, sem filtro, só as conexões privadas.
 export async function usuarioDaConexao(composio: Composio, conexaoId: string): Promise<string> {
-  const pagina = await composio.getClient().connectedAccounts.list({ toolkit_slugs: ["google_business_profile"] });
-  const conexao = pagina.items.find((c) => c.id === conexaoId);
-  if (!conexao) throw new Error(`conexão ${conexaoId} não encontrada no Composio`);
+  const conexao = await composio
+    .getClient()
+    .connectedAccounts.retrieve(conexaoId)
+    .catch((e: unknown) => {
+      if ((e as { status?: number } | null)?.status === 404) throw new Error(`conexão ${conexaoId} não encontrada no Composio`);
+      throw e;
+    });
   if (!conexao.user_id) throw new Error(`conexão ${conexaoId} sem usuário dono na API`);
   return conexao.user_id;
 }
