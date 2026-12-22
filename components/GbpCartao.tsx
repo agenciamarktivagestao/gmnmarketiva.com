@@ -68,7 +68,9 @@ export function GbpCartao({
           // eslint-disable-next-line @next/next/no-img-element
           <img className="gcartao-capa" src={capa} alt="" referrerPolicy="no-referrer" />
         ) : (
-          <div className="gcartao-capa gcartao-sem-capa">{dados ? (espelho.capaAoVivo ? "Sem capa no Google" : "Capa não lida agora") : "Sem capa cadastrada"}</div>
+          <div className="gcartao-capa gcartao-sem-capa" title={dados && espelho.capaAoVivo ? "O Google não mostra capa neste perfil." : undefined}>
+            {dados ? (espelho.capaAoVivo ? "Capa pendente de revisão" : null) : "Sem capa cadastrada"}
+          </div>
         )}
         {status && (
           <div className="gperfil-status">
@@ -81,12 +83,14 @@ export function GbpCartao({
         )}
       </div>
       <div className="gcartao-corpo">
-        <span className="gcartao-logo" aria-hidden="true">
+        <span className="gcartao-logo" aria-hidden={!!logo || !(dados && espelho.capaAoVivo)}>
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" />
           ) : dados ? (
-            <span className="gcartao-logo-vazio">{espelho.capaAoVivo ? "Sem logo" : "Logo não lida"}</span>
+            espelho.capaAoVivo ? (
+              <span className="gcartao-logo-vazio" title="O Google não mostra logo neste perfil.">Logo pendente de revisão</span>
+            ) : null
           ) : (
             iniciais(titulo)
           )}

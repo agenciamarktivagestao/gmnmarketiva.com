@@ -49,7 +49,9 @@ export function CartaoConta({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={capa} alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : dados ? (
-          <span className="conta-capa-vazia conta-capa-texto">{espelho.capaAoVivo ? "Sem capa no Google" : "Capa não lida agora"}</span>
+          <span className="conta-capa-vazia conta-capa-texto" title={espelho.capaAoVivo ? "O Google não mostra capa neste perfil." : undefined}>
+            {espelho.capaAoVivo ? "Capa pendente de revisão" : null}
+          </span>
         ) : (
           <span className="conta-capa-vazia" aria-hidden="true" />
         )}
@@ -59,12 +61,14 @@ export function CartaoConta({
         <span className="sr-only">{FAIXAS[status.faixa]}</span>
       </span>
       <span className="conta-corpo">
-        <span className="conta-logo" aria-hidden="true">
+        <span className="conta-logo" aria-hidden={!!logo || !(dados && espelho.capaAoVivo)}>
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" loading="lazy" />
           ) : dados ? (
-            <span className="conta-logo-vazio">{espelho.capaAoVivo ? "Sem logo" : "Logo não lida"}</span>
+            espelho.capaAoVivo ? (
+              <span className="conta-logo-vazio" title="O Google não mostra logo neste perfil.">Logo pendente de revisão</span>
+            ) : null
           ) : (
             iniciais(titulo)
           )}
