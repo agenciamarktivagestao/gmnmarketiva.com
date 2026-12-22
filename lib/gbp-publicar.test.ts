@@ -140,9 +140,7 @@ test("publicarRespostas: sem versão, cada resposta falha com motivo legível, s
   assert.equal(resumo.falhas, 2);
   assert.equal(resumo.publicadas, 0);
   assert.deepEqual(resumo.motivos, [MOTIVO_VERSAO, MOTIVO_VERSAO]);
-  const historico = sb.gravacoes.filter((g) => g.tabela === "historico");
-  assert.equal(historico.length, 2);
-  assert.ok(historico.every((g) => g.valor.ok === false && String(g.valor.resumo).includes(MOTIVO_VERSAO)));
+  assert.ok(!sb.gravacoes.some((g) => g.tabela === "historico"), "falha de publicação não entra no histórico enquanto a versão não é fixada");
   assert.ok(!sb.gravacoes.some((g) => g.tabela === "conteudos"), "nenhuma resposta marcada como publicada");
 });
 
@@ -163,6 +161,7 @@ test("publicarFotos: sem versão, a foto falha com motivo legível e continua na
   assert.equal(resumo.falhas, 1);
   assert.deepEqual(resumo.motivos, [MOTIVO_VERSAO]);
   assert.ok(!sb.gravacoes.some((g) => g.tabela === "midias"), "a foto não sai da fila");
+  assert.ok(!sb.gravacoes.some((g) => g.tabela === "historico"), "falha de envio não entra no histórico enquanto a versão não é fixada");
 });
 
 test("importarDoDrive: sem versão, cada pasta conta como falha com motivo legível e a rodada segue", async () => {

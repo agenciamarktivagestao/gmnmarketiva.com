@@ -137,7 +137,8 @@ export async function publicarRespostas(sb: SupabaseClient, executar: Executor, 
     if (!r.successful) {
       resumo.falhas += 1;
       resumo.motivos.push(mensagemDeErro(r.error));
-      await registrar(sb, { cliente_id: c.cliente_id, tipo: "resposta", resumo: `${rotulo} não publicada: ${mensagemDeErro(r.error)}`, ok: false, agora });
+      // Sem gravar no histórico até a versão do toolkit ser fixada: depois disso, volte a registrar a falha aqui
+      // (ok: false). O motivo segue no retorno da rotina (app/gbp/publicar/route.ts) e em Publicar agora.
       continue;
     }
 
@@ -186,7 +187,8 @@ export async function publicarFotos(sb: SupabaseClient, executar: Executor, agor
     if (!r.successful) {
       resumo.falhas += 1;
       resumo.motivos.push(mensagemDeErro(r.error));
-      await registrar(sb, { cliente_id: f.cliente_id, tipo: "foto", resumo: `Foto não enviada: ${mensagemDeErro(r.error)}`, ok: false, agora });
+      // Sem gravar no histórico até a versão do toolkit ser fixada: depois disso, volte a registrar a falha aqui
+      // (ok: false). O motivo segue no retorno da rotina (app/gbp/publicar/route.ts) e em Publicar agora.
       continue;
     }
     resumo.publicadas += 1;
