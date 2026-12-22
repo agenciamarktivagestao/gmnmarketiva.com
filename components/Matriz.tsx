@@ -51,6 +51,17 @@ export function Matriz({
   const colunas = soProblema ? CAMPOS.filter((c) => precisaAtencao(c.chave)) : CAMPOS;
 
   return (
+    <>
+    <ul className="matriz-legenda" aria-label="Legenda das situações">
+      {(["ok", "rever", "falta"] as const).map((nivel) => (
+        <li key={nivel}>
+          <span aria-hidden="true">
+            <Fase nivel={nivel} />
+          </span>
+          {NIVEL[nivel]}
+        </li>
+      ))}
+    </ul>
     <div className="matriz-rolagem">
       <table className={soProblema ? "matriz matriz-foco" : "matriz"}>
         <caption className="sr-only">Situação de cada campo do perfil por cliente. Cada bolinha leva à parte do perfil do cliente onde o campo e as pendências estão.</caption>
@@ -137,5 +148,6 @@ export function Matriz({
         </tbody>
       </table>
     </div>
+    </>
   );
 }
