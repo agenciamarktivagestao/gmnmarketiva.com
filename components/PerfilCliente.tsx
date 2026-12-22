@@ -354,7 +354,8 @@ function CorpoDaParte({ chave, dados, slug, espelho }: { chave: ChaveSecao; dado
       );
     }
     case "area":
-      return dados.area.length === 0 ? <p className="perfil-vazio">Nenhuma cidade na área de atendimento.</p> : <Chips itens={dados.area} />;
+      // A área de atendimento ainda não é lida do Google (serviceArea não entra na leitura). Por isso não se afirma que está vazia.
+      return dados.area.length === 0 ? <p className="perfil-vazio">Área de atendimento não lida ainda.</p> : <Chips itens={dados.area} />;
     case "atributos": {
       const links = Object.entries(dados.links);
       return (
