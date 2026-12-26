@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  lerOpcional,
+  mensagemDoErro,
   motivoDaFalha,
   podeGuardarEspelho,
+  protegerContraEsvaziamento,
   atributosDoGoogle,
   avaliacoesDoGoogle,
   categoriasDoGoogle,
@@ -286,4 +289,125 @@ test("só leitura completa vai ao cache: com parte faltando, a próxima carga te
   assert.equal(podeGuardarEspelho([]), true);
   assert.equal(podeGuardarEspelho(["fotos"]), false);
   assert.equal(podeGuardarEspelho(["atributos e links", "avaliações"]), false);
+});
+
+test("mensagemDoErro devolve o texto de qualquer erro e não vaza o conteúdo de objetos", () => {
+  assert.equal(mensagemDoErro(new Error("quota")), "quota");
+  assert.equal(mensagemDoErro("texto"), "texto");
+  assert.equal(mensagemDoErro({ message: "Invalid API key" }), "Invalid API key");
+  assert.equal(mensagemDoErro(new Error("")), "erro sem detalhe");
+  assert.equal(mensagemDoErro({ status: 500, headers: { authorization: "segredo" } }), "erro sem detalhe");
+  assert.equal(mensagemDoErro(undefined), "erro sem detalhe");
+});
+
+// Perfil guardado de referência, com tudo preenchido
+const guardadoCheio = {
+  titulo: "Padaria X",
+  logo: "https://logo",
+  categoria: "Padaria",
+  categorias_extras: [],
+  endereco: "Rua A, 10",
+  telefone: "(43) 3333-0000",
+  site: null,
+  mapa: null,
+  descricao: "",
+  horario: [{ dia: "seg", abre: "08:00", fecha: "18:00" }],
+  servicos: [],
+  area: [],
+  atributos: ["Entrega"],
+  atributos_total: 1,
+  links: { instagram: "https://instagram.com/x" },
+  nota: 4.8,
+  total_avaliacoes: 12,
+  fotos: [{ url: "https://foto", categoria: "capa", largura: 1200, altura: 800, criada_em: "2026-12-01T00:00:00Z" }],
+  fotos_janela_dias: 30,
+  avaliacoes: [{ id: "1", autor: "A", estrelas: 5, texto: "bom", data: "2026-12-01", resposta: null, resposta_em: null }],
+  avaliacoes_janela_dias: 30,
+  posts: [],
+} as unknown as DadosPerfil;
+
+test("lerOpcional: parte que falha guarda o motivo legível, vai ao log e deixa o resto seguir", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const falhas: string[] = [];
+  const motivos: Record<string, string> = {};
+  const midias = await lerOpcional("fotos", async () => { throw new Error("Invalid API key"); }, falhas, motivos);
+  const atr = await lerOpcional("atributos e links", async () => [{ name: "attributes/has_restroom" }], falhas, motivos);
+  assert.equal(midias, null);
+  assert.deepEqual(atr, [{ name: "attributes/has_restroom" }]);
+  assert.deepEqual(falhas, ["fotos"]);
+  assert.match(motivos.fotos, /Troque o valor na Vercel/);
+  assert.equal(log.mock.callCount(), 1);
+});
+
+test("lerOpcional: erro que não é Error mostra a mensagem real, não [object Object]", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const motivos: Record<string, string> = {};
+  await lerOpcional("avaliações", async () => { throw { status: 503, message: "Service unavailable" }; }, [], motivos);
+  assert.equal(motivos["avaliações"], "Service unavailable");
+});
+
+test("midias vazias não apagam fotos nem logo guardadas, e viram aviso", () => {
+  const p = protegerContraEsvaziamento(guardadoCheio, { fotos: [], extras: { logo: null }, falhas: [], vazios: ["fotos"] });
+  assert.equal(p.fotos, null);
+  assert.equal("logo" in p.extras, false);
+  assert.deepEqual(p.falhas, ["fotos"]);
+  const saida = espelharPerfil(guardadoCheio, null, p.fotos, p.extras);
+  assert.equal(saida.logo, "https://logo");
+  assert.equal(saida.fotos.length, 1);
+});
+
+test("primeira leitura (sem guardado) aceita o vazio e não marca falha", () => {
+  const p = protegerContraEsvaziamento(null, { fotos: [], extras: { logo: null }, falhas: [], vazios: ["fotos"] });
+  assert.deepEqual(p.fotos, []);
+  assert.equal(p.extras.logo, null);
+  assert.deepEqual(p.falhas, []);
+});
+
+test("avaliações vazias com total guardado de 12 preservam avaliações, nota e total", () => {
+  const p = protegerContraEsvaziamento(guardadoCheio, {
+    fotos: null,
+    extras: { avaliacoes: [], nota: null, total_avaliacoes: 0 },
+    falhas: [],
+    vazios: ["avaliações"],
+  });
+  const saida = espelharPerfil(guardadoCheio, null, null, p.extras);
+  assert.equal(saida.total_avaliacoes, 12);
+  assert.equal(saida.nota, 4.8);
+  assert.equal(saida.avaliacoes.length, 1);
+  assert.deepEqual(p.falhas, ["avaliações"]);
+});
+
+test("guardado sem avaliações aceita zero", () => {
+  const semNada = { ...guardadoCheio, avaliacoes: [], total_avaliacoes: 0, nota: null } as unknown as DadosPerfil;
+  const p = protegerContraEsvaziamento(semNada, {
+    fotos: null,
+    extras: { avaliacoes: [], nota: null, total_avaliacoes: 0 },
+    falhas: [],
+    vazios: ["avaliações"],
+  });
+  assert.deepEqual(p.falhas, []);
+  assert.deepEqual(p.extras.avaliacoes, []);
+});
+
+test("atributos vazios apagam links e atributos guardados só se havia algum", () => {
+  const p = protegerContraEsvaziamento(guardadoCheio, {
+    fotos: null,
+    extras: { ...atributosDoGoogle([]) },
+    falhas: [],
+    vazios: ["atributos e links"],
+  });
+  assert.deepEqual(p.falhas, ["atributos e links"]);
+  assert.equal("links" in p.extras, false);
+  assert.equal("atributos" in p.extras, false);
+  const semAtributos = { ...guardadoCheio, atributos: [], links: {} } as unknown as DadosPerfil;
+  const q = protegerContraEsvaziamento(semAtributos, { fotos: null, extras: { ...atributosDoGoogle([]) }, falhas: [], vazios: ["atributos e links"] });
+  assert.deepEqual(q.falhas, []);
+  assert.deepEqual(q.extras.links, {});
+});
+
+test("lista com itens e sem vazio passa como veio, sem falha", () => {
+  const p = protegerContraEsvaziamento(guardadoCheio, { fotos: null, extras: { nota: 5, total_avaliacoes: 3 }, falhas: [], vazios: [] });
+  assert.deepEqual(p.falhas, []);
+  assert.equal(p.extras.nota, 5);
+  assert.equal(p.extras.total_avaliacoes, 3);
 });

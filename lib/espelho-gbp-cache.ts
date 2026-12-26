@@ -10,6 +10,8 @@ import {
   fotosDoGoogle,
   idDoLocal,
   logoDoGoogle,
+  lerOpcional,
+  mensagemDoErro,
   motivoDaFalha,
   notaDoGoogle,
   podeGuardarEspelho,
@@ -25,6 +27,10 @@ export type Espelho = {
   extras: ExtrasGoogle;
   // Partes que o Google não respondeu nesta leitura (o painel mostra a última leitura guardada delas)
   falhas: string[];
+  // Motivo, em texto para o painel, de cada parte que falhou
+  motivos: Record<string, string>;
+  // Partes que vieram sem itens. Se o guardado tinha itens, montarPerfil trata como falha (protegerContraEsvaziamento)
+  vazios: string[];
   espelhado_em: string;
 };
 
@@ -33,8 +39,9 @@ export type ResultadoEspelho = { tipo: "sem_conexao" } | { tipo: "falhou"; motiv
 
 // Um dia: dentro do limite de cache que o Google permite para o conteúdo, e suficiente para o painel
 const REVALIDAR_SEGUNDOS = 60 * 60 * 24;
-// v4: leituras com parte faltando deixaram de ser guardadas. As v3 podem ter partes faltando por um dia: esta chave as deixa para trás.
-const CHAVE_CACHE = "espelho-gbp-v4";
+// v4: leituras com parte faltando deixaram de ser guardadas. v5: o espelho passou a levar `motivos` e `vazios`,
+// que as v4 não têm. As anteriores ficam para trás com a troca da chave.
+const CHAVE_CACHE = "espelho-gbp-v5";
 
 // Leitura com parte que o Google não respondeu: o painel recebe o que chegou, mas o erro impede a gravação no cache
 class EspelhoParcial extends Error {
@@ -52,21 +59,19 @@ async function lerEspelhoNoGoogle(conexaoId: string, conta: string, gbpLocation:
   const composio = clienteComposio();
   const usuario = await usuarioDaConexao(composio, conexaoId);
   const falhas: string[] = [];
+  const motivos: Record<string, string> = {};
   const [local, midias, atributos, avaliacoes] = await Promise.all([
-    lerLocalGoogle(composio, conexaoId, usuario, localId),
-    lerMidiasGoogle(composio, conexaoId, usuario, nome).catch(() => {
-      falhas.push("fotos");
-      return null;
-    }),
-    lerAtributosGoogle(composio, conexaoId, usuario, localId).catch(() => {
-      falhas.push("atributos e links");
-      return null;
-    }),
-    lerAvaliacoesGoogle(composio, conexaoId, usuario, nome).catch(() => {
-      falhas.push("avaliações");
-      return null;
-    }),
+    lerLocalGoogle(composio, conexaoId, usuario, localId), // falha aqui continua derrubando tudo
+    lerOpcional("fotos", () => lerMidiasGoogle(composio, conexaoId, usuario, nome), falhas, motivos),
+    lerOpcional("atributos e links", () => lerAtributosGoogle(composio, conexaoId, usuario, localId), falhas, motivos),
+    lerOpcional("avaliações", () => lerAvaliacoesGoogle(composio, conexaoId, usuario, nome), falhas, motivos),
   ]);
+  // Listas que vieram sem itens. Se isso apaga ou não o guardado, quem decide é montarPerfil
+  const vazios = [
+    ...(midias?.length === 0 ? ["fotos"] : []),
+    ...(atributos?.length === 0 ? ["atributos e links"] : []),
+    ...(avaliacoes?.reviews.length === 0 ? ["avaliações"] : []),
+  ];
   const agora = Date.now();
   const extras: ExtrasGoogle = {};
   // Sem leitura de mídias (falhou), a logo fica de fora e o painel usa a última guardada
@@ -82,6 +87,8 @@ async function lerEspelhoNoGoogle(conexaoId: string, conta: string, gbpLocation:
     fotos: midias ? fotosDoGoogle(midias, agora) : null,
     extras,
     falhas,
+    motivos,
+    vazios,
     espelhado_em: new Date(agora).toISOString(),
   };
   // Com alguma parte faltando, a leitura não vai ao cache: a próxima carga tenta o Google de novo
@@ -110,7 +117,7 @@ export async function espelhoDoGoogle(conexaoId: string | null, conta: string | 
     return { tipo: "ok", espelho: await cacheDoCliente(conexaoId)(conexaoId, conta, gbpLocation) };
   } catch (e) {
     if (e instanceof EspelhoParcial) return { tipo: "ok", espelho: e.espelho };
-    const motivo = e instanceof Error ? e.message : String(e);
+    const motivo = mensagemDoErro(e);
     console.error("espelho do Google:", motivo);
     return { tipo: "falhou", motivo: motivoDaFalha(motivo).slice(0, 240) };
   }

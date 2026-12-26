@@ -101,6 +101,7 @@ type TipoDeServico = { displayName?: string | null; serviceTypeId?: string | nul
 
 // Campos do local como a conexão do Composio devolve (nomes em snake_case, endereço e categorias em camelCase)
 export type LocalGoogle = {
+  name?: string | null; // "locations/123". Sem ele a resposta não é um local (ver lerLocalGoogle em gbp-composio.ts)
   title?: string | null;
   storefront_address?: { addressLines?: string[] | null; locality?: string | null } | null;
   phone_numbers?: { primaryPhone?: string | null } | null;
@@ -311,6 +312,73 @@ export function motivoDaFalha(motivo: string): string {
     return "o Composio recusou a COMPOSIO_API_KEY. Troque o valor na Vercel (Production) e faça um novo deploy";
   }
   return motivo;
+}
+
+// Texto de qualquer erro. Error dá a mensagem; texto dá o próprio texto; objeto com `message` dá a mensagem.
+// Outros objetos não viram JSON: podem trazer cabeçalhos com a chave do Composio, e isso não pode ir para o log nem para o banco.
+export function mensagemDoErro(e: unknown): string {
+  if (e instanceof Error) return e.message || "erro sem detalhe";
+  if (typeof e === "string") return e || "erro sem detalhe";
+  const mensagem = (e as { message?: unknown } | null | undefined)?.message;
+  return typeof mensagem === "string" && mensagem ? mensagem : "erro sem detalhe";
+}
+
+// Parte opcional da leitura: se falha, a parte entra em `falhas`, o motivo (texto do painel) entra em `motivos`
+// e o erro original vai ao log. As outras partes seguem.
+export async function lerOpcional<T>(parte: string, leitura: () => Promise<T>, falhas: string[], motivos: Record<string, string>): Promise<T | null> {
+  try {
+    return await leitura();
+  } catch (e) {
+    const bruto = mensagemDoErro(e);
+    falhas.push(parte);
+    motivos[parte] = motivoDaFalha(bruto).slice(0, 240);
+    console.error(`espelho do Google, ${parte}:`, bruto);
+    return null;
+  }
+}
+
+export type LeituraParaProteger = {
+  fotos: FotoPerfil[] | null;
+  extras: ExtrasGoogle;
+  falhas: string[];
+  // Partes que o Google trouxe vazias (lista sem itens). Vazio pode ser "não há nada" ou "resposta sem o campo":
+  // o JSON do Google omite zero e lista vazia, e os dois casos chegam iguais.
+  vazios: string[];
+};
+
+// Vazio só apaga o guardado quando o guardado também estava vazio. Se o painel já tinha itens, a parte vira falha
+// e o painel segue com a última leitura boa (a mesma regra que já existe para "Google não respondeu").
+// Primeira leitura (sem guardado): aceita o vazio. Decisão da equipe: uma remoção real de todos os itens
+// fica como "parcial" até o Google voltar a ter algo. Para avaliações, isso é raro.
+export function protegerContraEsvaziamento(
+  guardado: DadosPerfil | null,
+  leitura: LeituraParaProteger,
+): { fotos: FotoPerfil[] | null; extras: ExtrasGoogle; falhas: string[] } {
+  const extras: ExtrasGoogle = { ...leitura.extras };
+  let fotos = leitura.fotos;
+  const falhas = [...leitura.falhas];
+  const marcar = (parte: string) => {
+    if (!falhas.includes(parte)) falhas.push(parte);
+  };
+  if (guardado) {
+    if (leitura.vazios.includes("fotos") && (guardado.fotos.length > 0 || guardado.logo)) {
+      fotos = null;
+      delete extras.logo;
+      marcar("fotos");
+    }
+    if (leitura.vazios.includes("atributos e links") && (guardado.atributos.length > 0 || Object.keys(guardado.links).length > 0)) {
+      delete extras.atributos;
+      delete extras.links;
+      marcar("atributos e links");
+    }
+    if (leitura.vazios.includes("avaliações") && (guardado.avaliacoes.length > 0 || guardado.total_avaliacoes > 0)) {
+      delete extras.avaliacoes;
+      delete extras.nota;
+      delete extras.total_avaliacoes;
+      marcar("avaliações");
+    }
+  }
+  return { fotos, extras, falhas };
 }
 
 // Só a leitura completa vai ao cache. Com alguma parte que o Google não respondeu, a próxima carga tenta de novo.

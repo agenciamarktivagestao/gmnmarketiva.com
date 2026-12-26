@@ -10,7 +10,7 @@ import { eventosDemonstracao } from "./historico-demo";
 import { kindDemonstracao } from "./kinds";
 import { normalizarMudancas } from "./mudancas";
 import { normalizarPerfil } from "./perfil";
-import { espelharPerfil } from "./espelho-gbp.ts";
+import { espelharPerfil, protegerContraEsvaziamento } from "./espelho-gbp.ts";
 import { espelhoDoGoogle, type ResultadoEspelho } from "./espelho-gbp-cache.ts";
 import { lerPosicoes } from "./ranking";
 import type { AvaliacoesDoDia } from "./resultados";
@@ -408,12 +408,17 @@ function montarPerfil(guardado: PerfilLido | null, resultado: ResultadoEspelho):
   }
   const { espelho } = resultado;
   const base = guardado?.dados ?? normalizarPerfil({});
-  return {
+  // Lista vazia do Google não apaga o que já estava guardado (vira falha; ver protegerContraEsvaziamento)
+  const p = protegerContraEsvaziamento(guardado?.dados ?? null, espelho);
+  // `motivos` ainda não está no tipo PerfilLido (lib/perfil.ts); vai no objeto para o painel poder ler
+  const perfil: PerfilLido & { motivos: Record<string, string> } = {
     lido_em: espelho.espelhado_em,
-    dados: espelharPerfil(base, espelho.local, espelho.fotos, espelho.extras),
-    fonte: espelho.falhas.length > 0 ? "google-parcial" : "google",
-    falhas: espelho.falhas,
+    dados: espelharPerfil(base, espelho.local, p.fotos, p.extras),
+    fonte: p.falhas.length > 0 ? "google-parcial" : "google",
+    falhas: p.falhas,
+    motivos: espelho.motivos,
   };
+  return perfil;
 }
 
 export async function lerPerfil(cliente: Cliente, diagnostico?: Diagnostico): Promise<PerfilLido | null> {
