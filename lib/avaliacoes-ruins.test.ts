@@ -53,7 +53,7 @@ const cliente = (id: string, nome: string) => ({
   ordem: 0,
 });
 
-test("as novas vêm da nota mais baixa para a mais alta e, na mesma nota, da mais recente", () => {
+test("as novas vêm da nota mais baixa para a mais alta e, na mesma nota, da mais antiga", () => {
   const { novas } = separarAlertas(
     [
       alerta("a", { estrelas: 3 }),
@@ -64,7 +64,22 @@ test("as novas vêm da nota mais baixa para a mais alta e, na mesma nota, da mai
   );
   assert.deepEqual(
     novas.map((a) => a.id),
-    ["c", "b", "a"],
+    ["b", "c", "a"],
+  );
+});
+
+test("na mesma nota, de clientes diferentes, a avaliação mais antiga vem antes; nota menor sempre primeiro", () => {
+  const { novas } = separarAlertas(
+    [
+      alerta("recente", { estrelas: 2, cliente_id: "c2", detectada_em: "2026-11-26T09:00:00Z" }),
+      alerta("antiga", { estrelas: 2, cliente_id: "c1", detectada_em: "2026-11-20T09:00:00Z" }),
+      alerta("nota-1", { estrelas: 1, detectada_em: "2026-11-27T09:00:00Z" }),
+    ],
+    AGORA,
+  );
+  assert.deepEqual(
+    novas.map((a) => a.id),
+    ["nota-1", "antiga", "recente"],
   );
 });
 

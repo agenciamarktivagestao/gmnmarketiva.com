@@ -64,9 +64,9 @@ export function conferenciaDoAlerta(a: Pick<AlertaAvaliacao, "conferida_em" | "n
   return { conferido: true, texto: "a avaliação está no perfil e a empresa ainda não respondeu.", tom: "ok" };
 }
 
-// Primeiro a nota mais baixa, depois a mais recente
+// Primeiro a nota mais baixa, depois a mais antiga: quem espera há mais tempo vai antes
 const maisUrgente = (a: AlertaAvaliacao, b: AlertaAvaliacao) =>
-  a.estrelas - b.estrelas || Date.parse(b.detectada_em) - Date.parse(a.detectada_em);
+  a.estrelas - b.estrelas || Date.parse(a.detectada_em) - Date.parse(b.detectada_em);
 
 export type GrupoDoCliente = { cliente: Cliente; novas: AlertaAvaliacao[]; tratadas: AlertaAvaliacao[] };
 
