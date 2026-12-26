@@ -1,34 +1,34 @@
 /* Marktiva · Perfis
-   Identidade: tema escuro, preto e azul. Fundo preto-azulado, cartões um tom acima, azul nas ações e no destaque.
+   Identidade: tema claro em todo o painel, com barra superior preta e azul nas ações e no destaque. Fundo cinza-claro, cartões brancos.
    O estado de cada campo não depende de cor: cheio = em ordem (azul), meio = a rever (âmbar), vazio = falta (coral).
    Vermelho só aparece em erro de verdade (falha ao gravar, texto acima do limite).
    Para impressão, o bloco no fim do arquivo volta ao branco. */
 
 :root {
-  color-scheme: dark;
-  --preto: #05060a;
-  --fundo: #0b0d14;
-  --papel: #12151f;
-  --suave: #181c28;
-  --tinta: #eceff7;
-  --tinta-suave: #9aa3b8;
-  --linha: #232838;
-  --linha-forte: #363d52;
-  --azul: #5b8cff;
-  --azul-escuro: #3a6be0;
-  --azul-claro: #15233f;
-  --azul-borda: #2c4b8a;
-  --azul-vivo: #8fb4ff;
+  color-scheme: light;
+  --preto: #0a0b10;
+  --fundo: #f5f6f8;
+  --papel: #ffffff;
+  --suave: #f1f3f6;
+  --tinta: #1b2430;
+  --tinta-suave: #5e6b7a;
+  --linha: #e2e7ed;
+  --linha-forte: #c4ccd6;
+  --azul: #1a73e8;
+  --azul-escuro: #1557b0;
+  --azul-claro: #e8f0fe;
+  --azul-borda: #c6d4ea;
+  --azul-vivo: #1a73e8;
   /* Tons de texto e de ação com contraste WCAG 2.1 (razões nos comentários de cada uso) */
-  --azul-acao: #4a73d1;          /* fundo do botão primário e do chip ativo: branco 4,50:1 */
-  --azul-acao-hover: #2d5bc2;    /* passagem do mouse: branco 6,20:1 */
-  --azul-texto: var(--azul);     /* texto azul; no claro é escurecido, a marca não muda */
-  --texto-sobre-tinta: var(--fundo); /* texto sobre --tinta (aviso da Triagem, contador) */
-  --texto-calor: var(--preto);   /* números dos níveis 1 a 3 do mapa de calor */
-  --erro: #ff6b6b;
-  --erro-fundo: #2b1619;
-  --alerta: #f5b84b;
-  --bom: #5fd3a8;
+  --azul-acao: var(--azul);      /* fundo do botão primário e do chip ativo: branco com contraste acima de 4,5:1 */
+  --azul-acao-hover: var(--azul-escuro);
+  --azul-texto: #186ad6;         /* 4,77:1 sobre o fundo; 4,50:1 sobre o azul-claro */
+  --texto-sobre-tinta: #ffffff;  /* texto sobre --tinta (aviso da Triagem, contador) */
+  --texto-calor: var(--tinta);   /* números dos níveis 1 a 3 do mapa de calor */
+  --erro: #b3261e;
+  --erro-fundo: #fce8e6;
+  --alerta: #8a5a00;
+  --bom: #137333;
   --raio: 8px;
   --largura: 1280px;
 }
