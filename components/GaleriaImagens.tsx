@@ -30,7 +30,13 @@ function CartaoMidia({ m, podeEditar }: { m: Midia; podeEditar: boolean }) {
       <p className="pend-meta">
         <span className="etiqueta">{capa ? "Capa" : "Galeria"}</span>
         {m.status === "na_fila" ? (
-          <span className="etiqueta etiqueta-media">{capa ? "Capa só sai com Publicar agora" : "Na fila, vai na próxima rodada"}</span>
+          <span className="etiqueta etiqueta-media">
+            {capa
+              ? "Capa só sai com Publicar agora"
+              : m.criado_por === "drive"
+                ? "Veio do Drive: sai só com Publicar agora"
+                : "Na fila, vai na próxima rodada"}
+          </span>
         ) : (
           <span className="etiqueta etiqueta-concluida">Enviada{m.enviada_em ? ` em ${dataCurta(m.enviada_em)}` : ""}</span>
         )}
