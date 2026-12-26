@@ -96,11 +96,16 @@ function composioFalso(buscar: (id: string) => Promise<unknown>) {
   return { composio: composio as unknown as Composio, execucoes, buscas };
 }
 
-test("escrita pela conexão leva o dono da API, sem flag nem versão de leitura", async () => {
+test("escrita pela conexão leva o dono da API e pula a checagem de versão", async () => {
   const { composio, execucoes } = composioFalso(async (id) => ({ id, user_id: "dono-x" }));
   const executar = executorDoComposio(composio);
   await executar("GOOGLE_BUSINESS_PROFILE_UPDATE_REVIEW_REPLY", { connectedAccountId: "conn_1", arguments: { comment: "Obrigado" } });
-  assert.deepEqual(execucoes[0].args, { connectedAccountId: "conn_1", userId: "dono-x", arguments: { comment: "Obrigado" } });
+  assert.deepEqual(execucoes[0].args, {
+    connectedAccountId: "conn_1",
+    userId: "dono-x",
+    arguments: { comment: "Obrigado" },
+    dangerouslySkipVersionCheck: true,
+  });
 });
 
 test("o dono é buscado uma vez por conexão, não a cada ação", async () => {
@@ -111,11 +116,11 @@ test("o dono é buscado uma vez por conexão, não a cada ação", async () => {
   assert.deepEqual(buscas, ["conn_1"]);
 });
 
-test("ação sem conexão passa sem buscar dono", async () => {
+test("ação sem conexão passa sem buscar dono e também pula a checagem de versão", async () => {
   const { composio, execucoes, buscas } = composioFalso(async () => ({}));
   const executar = executorDoComposio(composio);
   await executar("SLUG_BUSCA", { arguments: { textQuery: "padaria" } });
-  assert.deepEqual(execucoes[0].args, { arguments: { textQuery: "padaria" } });
+  assert.deepEqual(execucoes[0].args, { arguments: { textQuery: "padaria" }, dangerouslySkipVersionCheck: true });
   assert.deepEqual(buscas, []);
 });
 

@@ -173,18 +173,21 @@ export async function lerAvaliacoesGoogle(
   return { reviews: dados.reviews ?? [], media: dados.average_rating ?? null, total: dados.total_review_count ?? 0 };
 }
 
-// Executor das escritas e da leitura do Drive. Quando a ação usa uma conexão, o dono (userId) vem da API,
-// como nas leituras. Sem dangerouslySkipVersionCheck: sem versão fixada, o Composio recusa e o erro chega legível.
+// Executor das escritas, da leitura do Drive e da busca de concorrentes. Quando a ação usa uma conexão, o dono
+// (userId) vem da API, como nas leituras. dangerouslySkipVersionCheck: o painel não fixa versão de toolkit,
+// então o Composio não exige a variável COMPOSIO_TOOLKIT_VERSION_*. Quem lê a resposta precisa conferir os campos.
 export function executorDoComposio(composio: Composio): Executor {
   const donos = new Map<string, Promise<string>>();
   return (slug, args) => {
     const conexao = args.connectedAccountId;
-    if (!conexao) return composio.tools.execute(slug, { arguments: args.arguments });
+    if (!conexao) return composio.tools.execute(slug, { arguments: args.arguments, dangerouslySkipVersionCheck: true });
     let dono = donos.get(conexao);
     if (!dono) {
       dono = usuarioDaConexao(composio, conexao);
       donos.set(conexao, dono);
     }
-    return dono.then((userId) => composio.tools.execute(slug, { connectedAccountId: conexao, userId, arguments: args.arguments }));
+    return dono.then((userId) =>
+      composio.tools.execute(slug, { connectedAccountId: conexao, userId, arguments: args.arguments, dangerouslySkipVersionCheck: true }),
+    );
   };
 }
