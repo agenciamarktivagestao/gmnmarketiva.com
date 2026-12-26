@@ -2707,7 +2707,8 @@ input[type="radio"] {
   }
   /* No celular o menu rola na horizontal: o esmaecimento na borda mostra que há mais itens */
   .nav,
-  .nav-sub {
+  .nav-sub,
+  .abas {
     -webkit-mask-image: linear-gradient(to right, #000 86%, transparent);
     mask-image: linear-gradient(to right, #000 86%, transparent);
   }
@@ -5258,7 +5259,9 @@ input[type="radio"] {
   font-weight: 600;
 }
 .saude-peso {
-  margin-left: 0.25rem;
+  /* sempre em linha própria, abaixo do nome: todas as partes ficam iguais */
+  display: block;
+  margin: 0.1rem 0 0;
   font-size: 0.76rem;
   font-weight: 400;
   color: var(--tinta-suave);
