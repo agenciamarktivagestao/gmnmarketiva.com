@@ -19,6 +19,12 @@
   --azul-claro: #15233f;
   --azul-borda: #2c4b8a;
   --azul-vivo: #8fb4ff;
+  /* Tons de texto e de ação com contraste WCAG 2.1 (razões nos comentários de cada uso) */
+  --azul-acao: #4a73d1;          /* fundo do botão primário e do chip ativo: branco 4,50:1 */
+  --azul-acao-hover: #2d5bc2;    /* passagem do mouse: branco 6,20:1 */
+  --azul-texto: var(--azul);     /* texto azul; no claro é escurecido, a marca não muda */
+  --texto-sobre-tinta: var(--fundo); /* texto sobre --tinta (aviso da Triagem, contador) */
+  --texto-calor: var(--preto);   /* números dos níveis 1 a 3 do mapa de calor */
   --erro: #ff6b6b;
   --erro-fundo: #2b1619;
   --alerta: #f5b84b;
@@ -255,7 +261,7 @@ h3 {
 .link-secao {
   font-size: 0.88rem;
   font-weight: 560;
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 
 .vazio,
@@ -545,15 +551,15 @@ h3 {
 }
 .etiqueta-media {
   border-color: var(--azul);
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 .etiqueta-aprovada {
   border-color: var(--azul);
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 .etiqueta-concluida {
   border-color: var(--azul);
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 .etiqueta-recusada {
   border-color: var(--tinta-suave);
@@ -616,13 +622,13 @@ h3 {
   cursor: progress;
 }
 .btn-primario {
-  background: var(--azul);
-  border-color: var(--azul);
+  background: var(--azul-acao);
+  border-color: var(--azul-acao);
   color: #fff;
 }
 .btn-primario:hover:not(:disabled) {
-  background: var(--azul-escuro);
-  border-color: var(--azul-escuro);
+  background: var(--azul-acao-hover);
+  border-color: var(--azul-acao-hover);
 }
 .btn-discreto {
   border-color: transparent;
@@ -658,12 +664,24 @@ label {
   font-size: 0.88rem;
 }
 
+/* Alvo de toque de 44 px: só botão primário e campos, em celular ou com ponteiro grosso */
+@media (max-width: 720px), (pointer: coarse) {
+  .btn-primario {
+    min-height: 2.75rem;
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    min-height: 2.75rem;
+  }
+}
+
 .erro {
   color: var(--erro);
   font-weight: 540;
 }
 .sucesso {
-  color: var(--azul);
+  color: var(--azul-texto);
   font-weight: 540;
 }
 .aviso {
@@ -695,7 +713,7 @@ label {
   padding: 0.75rem 0;
   font-weight: 600;
   cursor: pointer;
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 
 /* ---------- Filtros ---------- */
@@ -746,7 +764,7 @@ label {
   height: 1.3rem;
   padding: 0 0.3rem;
   border-radius: 999px;
-  background: var(--azul);
+  background: var(--azul-acao);
   font-size: 0.76rem;
   color: #fff;
 }
@@ -804,8 +822,8 @@ label {
   border-color: var(--tinta);
 }
 .chip[aria-current="true"] {
-  background: var(--azul);
-  border-color: var(--azul);
+  background: var(--azul-acao);
+  border-color: var(--azul-acao);
   color: #fff;
 }
 .contagem {
@@ -1004,7 +1022,7 @@ label {
 }
 .perfil-lido a,
 .perfil-nota a {
-  color: var(--azul);
+  color: var(--azul-texto);
   font-weight: 560;
 }
 
@@ -1415,7 +1433,7 @@ a.faixa-numero:hover {
   color: var(--tinta-suave);
 }
 .tambem-esperam a {
-  color: var(--azul);
+  color: var(--azul-texto);
   font-weight: 560;
 }
 .clientes-caixa {
@@ -1535,8 +1553,8 @@ a.faixa-numero:hover {
 /* ---------- Novidades ---------- */
 
 .etiqueta-nova {
-  border-color: var(--azul);
-  background: var(--azul);
+  border-color: var(--azul-acao);
+  background: var(--azul-acao);
   color: #fff;
   font-weight: 650;
 }
@@ -1657,7 +1675,7 @@ a.faixa-numero:hover {
   color: var(--tinta-suave);
 }
 .novidade-rodape a {
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 
 /* ---------- Abas do cliente ---------- */
@@ -1685,7 +1703,7 @@ a.faixa-numero:hover {
   color: var(--tinta);
 }
 .abas a[aria-current="page"] {
-  color: var(--azul);
+  color: var(--azul-texto);
   border-bottom-color: var(--azul);
 }
 .aba-n {
@@ -1833,7 +1851,7 @@ a.faixa-numero:hover {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
-  background: var(--azul);
+  background: var(--azul-acao);
   color: #fff;
   font-size: 1.05rem;
   font-weight: 500;
@@ -1866,7 +1884,7 @@ a.faixa-numero:hover {
   color: #3c4043;
 }
 .previa-vazio {
-  color: #80868b;
+  color: #72777c;
   font-style: italic;
 }
 .previa-img {
@@ -2062,7 +2080,7 @@ a.faixa-numero:hover {
   padding: 0.05rem 0.6rem;
   border-radius: 999px;
   background: var(--tinta);
-  color: #fff;
+  color: var(--texto-sobre-tinta);
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -2245,7 +2263,7 @@ input[type="radio"] {
   cursor: pointer;
 }
 .cidades button:hover {
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 .horario-dia {
   display: grid;
@@ -2565,7 +2583,7 @@ input[type="radio"] {
   padding: 0.4rem 0.4rem 0.4rem 0.8rem;
   border-radius: var(--raio);
   background: var(--tinta);
-  color: #fff;
+  color: var(--texto-sobre-tinta);
   font-size: 0.9rem;
   font-weight: 540;
 }
@@ -2581,6 +2599,9 @@ input[type="radio"] {
   flex: none;
   color: inherit;
   text-decoration: underline;
+}
+.triagem-aviso .btn-discreto:hover:not(:disabled) {
+  color: inherit;
 }
 .triagem-atalhos summary {
   cursor: pointer;
@@ -2939,7 +2960,7 @@ input[type="radio"] {
   background: var(--suave);
 }
 .mapa thead .mapa-hoje .mapa-num {
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 .mapa tfoot th,
 .mapa tfoot td {
@@ -2969,7 +2990,7 @@ input[type="radio"] {
   color: var(--azul-escuro);
 }
 .mapa-n-3 {
-  background: var(--azul);
+  background: var(--azul-acao);
   color: #fff;
 }
 .mapa-n-falha {
@@ -3098,7 +3119,7 @@ input[type="radio"] {
   font-weight: 650;
 }
 .semana-cliente a {
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 .semana-dia .eventos {
   margin: 0;
@@ -3483,7 +3504,7 @@ input[type="radio"] {
   min-height: 1.4em;
   margin: 0.35rem 0 0.25rem;
   font-size: 0.86rem;
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 .link-cliente-troca {
   display: grid;
@@ -3837,7 +3858,7 @@ input[type="radio"] {
   border-top: 1px solid var(--linha);
 }
 .desempenho-resumo .variacao-subiu {
-  color: var(--azul);
+  color: var(--azul-texto);
 }
 .desempenho-resumo .variacao-caiu {
   border-color: var(--erro);
@@ -4160,7 +4181,7 @@ input[type="radio"] {
 }
 .desempenho-poucos summary {
   cursor: pointer;
-  color: var(--azul);
+  color: var(--azul-texto);
   font-weight: 560;
 }
 .desempenho-poucos ul {
@@ -4455,15 +4476,15 @@ input[type="radio"] {
 }
 .calor-1 {
   background: #e6efff;
-  color: var(--tinta);
+  color: var(--texto-calor);
 }
 .calor-2 {
   background: #b7cdfa;
-  color: var(--tinta);
+  color: var(--texto-calor);
 }
 .calor-3 {
   background: #6aa2ff;
-  color: var(--tinta);
+  color: var(--texto-calor);
 }
 .calor-4 {
   background: #1457e6;
@@ -4993,6 +5014,9 @@ input[type="radio"] {
   font-size: 0.92rem;
 }
 .fonte-dados-erro {
+  color: var(--erro);
+}
+.tema-claro .fonte-dados-erro {
   color: #c0392b;
 }
 .fonte-dados-acao {
@@ -5007,7 +5031,7 @@ input[type="radio"] {
   font-size: 0.92rem;
 }
 .desempenho-frescor-antigo {
-  color: #8a5a00;
+  color: var(--alerta);
   font-weight: 600;
 }
 
@@ -5187,7 +5211,7 @@ input[type="radio"] {
   --cor-saude: var(--erro);
 }
 .saude-sem_dados {
-  --cor-saude: var(--linha-forte);
+  --cor-saude: #566283;          /* 3,21:1 sobre o fundo; 3,01:1 sobre o papel */
 }
 .saude-topo {
   display: flex;
@@ -5396,6 +5420,11 @@ body:has(.tema-claro) {
   --erro-fundo: #fce8e6;
   --alerta: #8a5a00;
   --bom: #137333;
+  --azul-acao: var(--azul);
+  --azul-acao-hover: var(--azul-escuro);
+  --azul-texto: #186ad6;         /* 4,77:1 sobre o fundo; 4,50:1 sobre o azul-claro */
+  --texto-sobre-tinta: #ffffff;
+  --texto-calor: var(--tinta);
   background: var(--fundo);
   color: var(--tinta);
   color-scheme: light;
@@ -5516,7 +5545,7 @@ body:has(.tema-claro) {
   border-color: transparent;
 }
 .tema-claro a.panorama-kpi:hover .panorama-kpi-nome {
-  color: var(--azul);
+  color: var(--azul-texto);
   text-decoration: underline;
 }
 
@@ -5917,7 +5946,7 @@ body:has(.tema-claro) {
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, #e8eaed, #dadce0);
-  color: #5f6368;
+  color: #5d6166;
   font-size: 0.8rem;
 }
 .tema-claro .conta-capa img {
@@ -6077,7 +6106,7 @@ body:has(.tema-claro) {
 }
 .tema-claro .gcartao-grande .gcartao-sem-capa {
   background: linear-gradient(135deg, #e8eaed, #dadce0);
-  color: #5f6368;
+  color: #5d6166;
   font-size: 0.95rem;
   font-weight: 400;
 }
