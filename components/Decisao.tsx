@@ -274,7 +274,7 @@ function Lista({ p, payload }: { p: Pendencia; payload: PayloadInput }) {
       <input id={`${id}-outro`} value={outro} maxLength={200} placeholder="Algo que não está na lista" onChange={(e) => setOutro(e.target.value)} />
       <div>
         <button type="submit" className="btn btn-primario" disabled={pendente}>
-          {pendente ? "Salvando…" : marcados.length || outro.trim() ? "Salvar o que vale" : "Salvar: nenhum vale"}
+          {pendente ? "Salvando…" : marcados.length || outro.trim() ? "Salvar o que vale" : "Confirmar: nenhum desses vale"}
         </button>
       </div>
       <Erro texto={erro} />

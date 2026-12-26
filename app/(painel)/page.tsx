@@ -302,7 +302,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             className="chip"
             aria-current={porNome ? "true" : undefined}
           >
-            Ordem alfabética
+            {porNome ? "Voltar para prioridade" : "Ordenar por nome"}
           </Link>
         </div>
         <p className="dica-secao">
