@@ -6,3 +6,6 @@ export function chavesSupabase(): { url: string; chave: string } | null {
 }
 
 export const modoDemonstracao = () => chavesSupabase() === null;
+
+// Em produção, sem as chaves do Supabase o painel fecha, em vez de abrir sem login.
+export const fechadoSemChaves = (ambiente: string | undefined = process.env.VERCEL_ENV) => ambiente === "production";

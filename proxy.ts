@@ -1,11 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { chavesSupabase } from "@/lib/ambiente";
+import { chavesSupabase, fechadoSemChaves } from "@/lib/ambiente";
 
 // Renova a sessão do Supabase e manda quem não entrou para /login.
 export async function proxy(request: NextRequest) {
   const chaves = chavesSupabase();
-  if (!chaves) return NextResponse.next(); // modo demonstração
+  if (!chaves) {
+    if (fechadoSemChaves()) {
+      return new NextResponse("Painel fechado: as chaves do Supabase não estão configuradas na Vercel.", {
+        status: 503,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
+    return NextResponse.next(); // modo demonstração (desenvolvimento e prévias)
+  }
 
   let resposta = NextResponse.next({ request });
   const supabase = createServerClient(chaves.url, chaves.chave, {
