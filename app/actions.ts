@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { modoDemonstracao } from "@/lib/ambiente";
+import { decidirPublicacao } from "@/lib/acesso";
 import { supabaseServidor } from "@/lib/supabase";
 import type { Resultado } from "@/lib/acoes-tipos";
 import { conferirEntrada, conferirEscolha, type Conferida, type Resposta } from "@/lib/respostas";
@@ -27,13 +28,20 @@ function atualizar() {
 }
 
 // Publicar agora: manda ao Google, neste clique, uma resposta aprovada ou uma foto da fila, sem esperar a rotina das 03:00.
-// Só segue quem enxerga o item no banco (a equipe). Capa, logo e foto de perfil saem só por este pedido.
+// Só segue quem é editor ou administrador (papel conferido em equipe) e enxerga o item no banco. Capa, logo e foto de perfil saem só por este pedido.
 export async function publicarAgora(tipo: "resposta" | "foto", id: string): Promise<Resultado> {
   if (modoDemonstracao()) return DEMO;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { erro: "Este item não existe mais. Atualize a página." };
   const sb = await supabaseServidor();
   const { data: usuario } = await sb.auth.getUser();
   if (!usuario.user) return { erro: "Entre no painel para publicar." };
+  // Papel conferido aqui, antes de qualquer envio. Quem é só "leitura" enxerga os itens (eh_equipe), mas não publica.
+  // Sem linha em equipe (ou erro na leitura) a ação para: falha fechada.
+  const email = (usuario.user.email ?? "").toLowerCase();
+  const { data: membro, error: erroMembro } = await sb.from("equipe").select("papel").eq("email", email).maybeSingle();
+  if (erroMembro) return { erro: "Não consegui conferir o seu acesso agora. Tente de novo." };
+  const decisao = decidirPublicacao((membro?.papel as string | undefined) ?? null);
+  if (!decisao.ok) return { erro: decisao.erro };
   const { data: visivel } = await sb.from(tipo === "resposta" ? "conteudos" : "midias").select("id").eq("id", id).maybeSingle();
   if (!visivel) return { erro: "Sem permissão ou o item já mudou. Atualize a página." };
 
