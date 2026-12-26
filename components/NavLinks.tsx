@@ -44,9 +44,10 @@ const SECOES: Secao[] = [
     chave: "sistema",
     nome: "Sistema",
     href: "/rotina",
-    ativaEm: ["/rotina", "/historico", "/equipe", "/novidades"],
+    ativaEm: ["/rotina", "/madrugada", "/historico", "/equipe", "/novidades"],
     itens: [
       { href: "/rotina", nome: "Rotina" },
+      { href: "/madrugada", nome: "Madrugada" },
       { href: "/historico", nome: "Histórico" },
       { href: "/equipe", nome: "Equipe" },
       { href: "/novidades", nome: "Novidades" },
