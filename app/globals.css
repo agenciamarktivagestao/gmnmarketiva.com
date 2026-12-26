@@ -2705,6 +2705,12 @@ input[type="radio"] {
     gap: 0.25rem 1rem;
     padding: 0.7rem 1rem 0;
   }
+  /* No celular o menu rola na horizontal: o esmaecimento na borda mostra que há mais itens */
+  .nav,
+  .nav-sub {
+    -webkit-mask-image: linear-gradient(to right, #000 86%, transparent);
+    mask-image: linear-gradient(to right, #000 86%, transparent);
+  }
   .cliente-linha {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
